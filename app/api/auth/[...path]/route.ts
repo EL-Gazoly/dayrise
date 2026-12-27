@@ -1,3 +1,4 @@
+import { asBrowserRedirect } from "@/lib/auth/google-start";
 import { getNeonAuth } from "@/lib/auth/server";
 
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -6,7 +7,7 @@ const unavailable = async () => Response.json({ error: "not_configured" }, { sta
 async function handle(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", req: Request, ctx: Ctx) {
   const auth = getNeonAuth();
   if (!auth) return unavailable();
-  return auth.handler()[method](req, ctx);
+  return asBrowserRedirect(req, await auth.handler()[method](req, ctx));
 }
 
 export const GET = (req: Request, ctx: Ctx) => handle("GET", req, ctx);
