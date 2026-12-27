@@ -1,4 +1,5 @@
 "use client";
+import { About } from "./About";
 import { useState } from "react";
 import { add, dayName, today, validDate } from "@/lib/dates";
 import * as m from "@/lib/model";
@@ -25,9 +26,12 @@ export function HabitDialog({ id, goal: preset }: { id?: string; goal?: string }
     <Modal title={b ? "Edit habit" : "Design a habit"} onSubmit={save} footer={<Foot save={b ? "Save" : "Add habit"} onDelete={b && (() => { close(); act(() => remove(b.id), "Habit deleted"); })} />}>
       <Field label="Habit"><input data-focus required maxLength={120} autoComplete="off" placeholder="Read" value={f.name} onChange={(e) => up({ name: e.target.value })} /></Field>
       <Field label="When will it happen?" hint="Stack it on something you already do. The old habit becomes the reminder."><input autoComplete="off" maxLength={200} placeholder="After I pour my coffee" value={f.cue} onChange={(e) => up({ cue: e.target.value })} /></Field>
+      <About k="stack" text />
       {others.length > 0 && <div className="pick" role="group" aria-label="Stack on another habit">{others.slice(0, 5).map((x) => <button key={x.id} type="button" className="btn" onClick={() => up({ cue: `After ${x.name}` })}>After {x.name}</button>)}</div>}
       <Field label="Two-minute version" hint="So small you can do it on your worst day. It keeps the streak."><input autoComplete="off" maxLength={200} placeholder="Read one page" value={f.min} onChange={(e) => up({ min: e.target.value })} /></Field>
+      <About k="twomin" text />
       <fieldset className="f group"><legend style={{ padding: 0, marginBottom: 8 }}>Plan for the obstacle</legend><span className="hint">Deciding ahead what you’ll do makes it far more likely you’ll follow through.</span><div className="g2"><Field label="If"><input autoComplete="off" maxLength={200} placeholder="I’m too tired" value={f.if} onChange={(e) => up({ if: e.target.value })} /></Field><Field label="Then I will"><input autoComplete="off" maxLength={200} placeholder="read in bed" value={f.then} onChange={(e) => up({ then: e.target.value })} /></Field></div></fieldset>
+      <About k="ifthen" text />
       <Pick name="hdays" legend="On these days" multi options={weekDays().map((d) => [d, dayName(d), dayName(d, "long")])} value={f.days} onChange={(d) => up({ days: f.days.includes(d) ? f.days.filter((x) => x !== d) : [...f.days, d].sort() })} />
       {goals.length > 0 && <Field label="Supports goal"><select value={f.goal} onChange={(e) => up({ goal: e.target.value })}><option value="">None</option>{goals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}</select></Field>}
     </Modal>
@@ -53,6 +57,7 @@ export function GoalDialog({ id, title }: { id?: string; title?: string }) {
   return (
     <Modal title={g ? "Edit goal" : "New goal"} onSubmit={save} footer={<Foot save={g ? "Save" : "Set goal"} onDelete={g && (() => { close(); act(() => { m.milestonesOf(g.id).forEach((x) => remove(x.id)); remove(g.id); }, "Goal deleted. Its tasks and habits are kept."); })} />}>
       <Pick name="format" legend="Format" hint={okr ? "An ambitious objective, measured by key results you can count." : "One specific outcome with a number, a date and milestones."} options={[["smart", "SMART"], ["okr", "OKR"]]} value={f.format as "smart" | "okr"} onChange={(v) => up({ format: v })} />
+      <About k={okr ? "okr" : "smart"} text />
       <Field label={okr ? "Objective" : "Goal"}><input data-focus required maxLength={200} autoComplete="off" placeholder={okr ? "Feel strong and rested" : "Run a 10K without stopping"} value={f.title} onChange={(e) => up({ title: e.target.value })} /></Field>
       <Field label="Why it matters" hint="You’ll read this on the days you don’t feel like it."><textarea style={{ minHeight: 64 }} value={f.why} onChange={(e) => up({ why: e.target.value })} /></Field>
       <div className="g2"><Field label="Life area"><select value={f.area} onChange={(e) => up({ area: e.target.value })}><option value="">None</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="+">Add an area…</option></select></Field><Field label="Deadline"><input type="date" value={f.deadline} onChange={(e) => up({ deadline: e.target.value })} /></Field></div>

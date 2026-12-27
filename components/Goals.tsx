@@ -7,9 +7,10 @@ import { act, open, setUI, sparks, toast, go } from "@/lib/ui";
 import type { Goal, Milestone, Review as ReviewRec, Wish } from "@/lib/types";
 import { Bar, Check, Icon, IconButton, PageHead, pct, Pill, plural, useUI } from "./ui";
 import { QuickAdd } from "./Today";
+import { About, type AboutKey } from "./About";
 
 const Tabs = ({ at }: { at: string }) => (
-  <div className="bar"><nav className="seg" aria-label="Goals section" data-plain>{[["goals", "Goals"], ["life-list", "Life list"], ["review", "Weekly review"]].map(([r, n]) => <a key={r} href={"#" + r} aria-current={at === r ? "page" : undefined}>{at === r && <Pill id="goals" />}{n}</a>)}</nav></div>
+  <div className="bar"><nav className="seg" aria-label="Goals section" data-plain>{[["goals", "Goals"], ["life-list", "Life list"], ["review", "Weekly review"]].map(([r, n]) => <a key={r} href={"#" + r} aria-current={at === r ? "page" : undefined}>{at === r && <Pill id="goals" />}{n}</a>)}</nav><About k={at as AboutKey} /></div>
 );
 /** Saves on blur or Enter, so typing "120" does not record 1 and 12 on the way. */
 function NumberInput({ value, label, id, onSave }: { value: number; label?: string; id?: string; onSave: (n: number) => void }) {

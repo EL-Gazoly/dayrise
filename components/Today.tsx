@@ -10,6 +10,7 @@ import { startFocus } from "@/lib/focus";
 import type { Habit, Task } from "@/lib/types";
 import { Check, Icon, IconButton, Pill, plural, SPRING, useSlide, useUI } from "./ui";
 import { dropping, HOUR } from "./useDrag";
+import { About } from "./About";
 
 const PRI = ["", "Low", "Medium", "High"];
 export const AreaName = ({ id }: { id?: string }) => {
@@ -166,7 +167,7 @@ function Board({ date, tasks }: { date: string; tasks: Task[] }) {
   return (
     <>
       {lane && <section className="top3" data-drop="top" aria-label="Top 3 priorities">
-        <div className="sect"><h3>Top 3</h3><span className="small">{tops.length && tops.every((t) => t.status === "done") ? "The important part is done." : "Do these first"}</span></div>
+        <div className="sect"><div className="row"><h3>Top 3</h3><About k="top3" /></div><span className="small">{tops.length && tops.every((t) => t.status === "done") ? "The important part is done." : "Do these first"}</span></div>
         <ul className="list" data-dir="x">
           {tasks.filter((t) => t.top).map((t) => <Card key={t.id} t={t} />)}
           {Array.from({ length: Math.max(0, 3 - tops.length) }, (_, i) => (
@@ -255,7 +256,10 @@ export default function Today() {
         {habits.length > 0 && <section className="habits" aria-label="Habits"><div className="sect"><h2>Habits</h2><span className="soft num">{habits.filter((b) => m.isHit(m.markOf(b.id, date))).length} of {habits.length}</span></div>
           <ul className="hstrip">{habits.map((b) => <HabitChip key={b.id} b={b} date={date} />)}</ul></section>}
         <div className="bar">
-          <div className="seg" role="group" aria-label="View">{([["board", "Board"], ["time", "Time blocks"], ["matrix", "Matrix"]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={board === k} onClick={() => setUI({ board: k })}>{board === k && <Pill id="board" />}{n}</button>)}</div>
+          <div className="row">
+            <div className="seg" role="group" aria-label="View">{([["board", "Board"], ["time", "Time blocks"], ["matrix", "Matrix"]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={board === k} onClick={() => setUI({ board: k })}>{board === k && <Pill id="board" />}{n}</button>)}</div>
+            <About k={board} />
+          </div>
           <div className="row">
             {(used.length > 1 || area) && <select aria-label="Filter by area" value={area} onChange={(e) => setUI({ area: e.target.value })}><option value="">All areas</option>{used.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
             <button type="button" className="btn go desk" title="New task (N)" onClick={() => open({ type: "task", date })}><Icon n="plus" />New task</button>

@@ -1,3 +1,4 @@
+import type { AboutKey } from "@/components/About";
 import type { DateKey } from "./dates";
 import { today } from "./dates";
 import { transact, undo } from "./store";
@@ -23,8 +24,10 @@ export interface UI {
   dialog: (DialogState & { key: number }) | null;
   toasts: Toast[];
   review: DateKey | null;
+  /** The method being explained, over the page or over another dialog. */
+  about: AboutKey | null;
 }
-let state: UI = { route: "today", date: "", board: "board", area: "", dialog: null, toasts: [], review: null };
+let state: UI = { route: "today", date: "", board: "board", area: "", dialog: null, toasts: [], review: null, about: null };
 const listeners = new Set<() => void>();
 export const getUI = () => state;
 export const subscribeUI = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };

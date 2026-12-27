@@ -41,6 +41,7 @@ const PATHS = {
   find: <><circle cx="11" cy="11" r="7" /><path d="M20.5 20.5L16 16" /></>,
   ice: <path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>,
   pen: <path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" />,
 };
 export const Icon = ({ n }: { n: keyof typeof PATHS }) => <svg className="i" viewBox="0 0 24 24" aria-hidden="true">{PATHS[n]}</svg>;
@@ -73,8 +74,8 @@ export const Toggle = ({ label, hint, checked, onChange }: { label: ReactNode; h
   <label className="ck"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} /><span>{label}{hint && <small className="hint" style={{ display: "block" }}>{hint}</small>}</span></label>
 );
 
-export function Modal({ title, children, footer, onSubmit, dismissable = true, onClose = close }: {
-  title: string; children: ReactNode; footer?: ReactNode; onSubmit?: () => void; dismissable?: boolean; onClose?: () => void;
+export function Modal({ title, children, footer, onSubmit, dismissable = true, onClose = close, className }: {
+  className?: string; title: string; children: ReactNode; footer?: ReactNode; onSubmit?: () => void; dismissable?: boolean; onClose?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null), here = useIsPresent(), sheet = matchMedia("(max-width:699px)").matches;
   // On the way out the dialog stops being modal at once, so focus and shortcuts are back before the animation ends.
@@ -89,7 +90,7 @@ export function Modal({ title, children, footer, onSubmit, dismissable = true, o
   const away = sheet ? { y: "100%" } : { opacity: 0, y: 16, scale: 0.96 };
   return (<>
     <motion.div className="scrim" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
-    <motion.dialog ref={ref} initial={away} animate={sheet ? { y: 0 } : { opacity: 1, y: 0, scale: 1 }} exit={{ ...away, transition: { duration: 0.18, ease: "easeIn" } }} transition={SPRING} aria-label={title} onCancel={(e) => { e.preventDefault(); if (dismissable) onClose(); }}
+    <motion.dialog ref={ref} className={className} initial={away} animate={sheet ? { y: 0 } : { opacity: 1, y: 0, scale: 1 }} exit={{ ...away, transition: { duration: 0.18, ease: "easeIn" } }} transition={SPRING} aria-label={title} onCancel={(e) => { e.preventDefault(); if (dismissable) onClose(); }}
       // Chrome closes a dialog itself on a second Escape in a row, without a cancel we can stop.
       onClose={(e) => { if (!here || e.currentTarget.open) return; if (dismissable) onClose(); else e.currentTarget.showModal(); }}>
       <form noValidate={false} onSubmit={(e) => { e.preventDefault(); onSubmit?.(); }}>

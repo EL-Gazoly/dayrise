@@ -6,6 +6,7 @@ import { ensureFocus, restoreFocus } from "@/lib/focus";
 import { all, connect, load, settings } from "@/lib/store";
 import { openApp, watch } from "@/lib/sync";
 import { getUI, go, goDate, initDate, open, ROUTES, setUI, undoLast, type DialogState, type Route } from "@/lib/ui";
+import { AboutDialog } from "./About";
 import { CalendarDialog, FocusDialog, FocusPill, PlanDialog, ReflectDialog, SearchDialog } from "./DayDialogs";
 import { AreasDialog, GoalDialog, HabitDialog, MilestoneDialog, WishDialog } from "./GoalDialogs";
 import { Goals, LifeList, Review } from "./Goals";
@@ -23,8 +24,8 @@ const VIEWS: Record<Route, () => React.ReactNode> = { today: Today, habits: Habi
 const NAV = [["today", "Today", "sun"], ["habits", "Habits", "loop"], ["goals", "Goals", "flag"], ["insights", "Insights", "chart"]] as const;
 
 function onKey(e: KeyboardEvent) {
-  const t = e.target as HTMLElement, typing = t.matches("input,textarea,select"), k = e.key.toLowerCase(), { dialog, date, route } = getUI();
-  if (dialog) return;
+  const t = e.target as HTMLElement, typing = t.matches("input,textarea,select"), k = e.key.toLowerCase(), { dialog, about, date, route } = getUI();
+  if (dialog || about) return;
   if ((e.ctrlKey || e.metaKey) && k === "z" && !e.shiftKey && !typing) { e.preventDefault(); return undoLast(); }
   if (e.ctrlKey || e.metaKey || e.altKey || typing) { if (typing && k === "escape") t.blur(); return; }
   const run: Record<string, () => void> = {
@@ -58,7 +59,7 @@ function Dialog({ d, date }: { d: DialogState & { key: number }; date: string })
 
 function Shell() {
   useStore(); useDrag(); useTips();
-  const { route, date, dialog } = useUI(), [, tick] = useState(0), theme = settings().theme, View = VIEWS[route], since = settings().since;
+  const { route, date, dialog, about } = useUI(), [, tick] = useState(0), theme = settings().theme, View = VIEWS[route], since = settings().since;
   const trouble = useSync().status === "error", slide = useSlide<HTMLDivElement>(ROUTES.indexOf(route));
   // Re-render each half minute for the "now" line; at midnight, follow the day if today was open.
   useEffect(() => {
@@ -89,7 +90,8 @@ function Shell() {
         <FocusPill hidden={dialog?.type === "focus"} />
         <div id="dock" aria-hidden="true">{settings().top3 && <div data-drop="top">Top 3</div>}<div data-drop="todo">To do</div><div data-drop="doing">In progress</div><div data-drop="done">Done</div><div data-drop="tomorrow">Next day</div></div>
       </div>
-      <AnimatePresence>{dialog && <Dialog key={dialog.key} d={dialog} date={date} />}</AnimatePresence><Toasts />
+      <AnimatePresence>{dialog && <Dialog key={dialog.key} d={dialog} date={date} />}</AnimatePresence>
+      <AnimatePresence>{about && <AboutDialog key={about} k={about} />}</AnimatePresence><Toasts />
       <div id="live" className="sr" aria-live="assertive" /><div id="tip" hidden />
     </MotionConfig>
   );

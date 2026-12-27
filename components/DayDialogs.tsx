@@ -1,4 +1,5 @@
 "use client";
+import { About } from "./About";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { add, dayName, duration, fmt, today } from "@/lib/dates";
 import { changeStatus } from "@/lib/actions";
@@ -19,6 +20,7 @@ export function PlanDialog({ date }: { date: string }) {
   return (
     <Modal title={date === T ? "Plan the day" : `Plan ${fmt(date, { weekday: "long" })}`} footer={<button className="btn go">Start the day</button>}
       onSubmit={() => { if (draft.trim()) return addDraft(); close(); act(() => m.setDay(date, { plan: { intent: intent.trim() || undefined } })); }}>
+      <About k="plan" text />
       {left.length > 0 && <div className="row"><p className="grow">{plural(left.length, "unfinished task")} from earlier.</p><button type="button" className="btn" onClick={() => act(() => m.rollOver(left))}>Move to today</button></div>}
       <fieldset className="f group"><legend style={{ padding: 0, marginBottom: 8 }}>Which three matter most?</legend><span className="hint">If only these got done, the day would still count. {tops.length} of 3 chosen.</span>
         {list.map((t) => <label key={t.id} className="ck"><input type="checkbox" checked={!!t.top} disabled={!t.top && tops.length >= 3} onChange={() => act(() => m.setTask(t.id, { top: t.top ? undefined : true }))} /><span className="grow">{t.title}</span>{t.est ? <span className="soft small">{duration(t.est)}</span> : null}</label>)}
@@ -42,6 +44,7 @@ export function ReflectDialog({ date }: { date: string }) {
         });
         toast(f.next.trim() ? "Saved. Tomorrow’s first thing is on the board." : "Saved. Rest well.", { win: true });
       }}>
+      <About k="reflect" text />
       {done.length > 0 && <p className="group"><b>You finished:</b> {done.map((t) => t.title).join(", ")}.</p>}
       <Pick name="mood" legend="How was the day?" options={MOODS.map((x, i) => [i + 1, x])} value={f.mood} onChange={(mood) => set({ ...f, mood })} />
       <Field label="What went well?"><textarea data-focus value={f.win} onChange={(x) => set({ ...f, win: x.target.value })} /></Field>
@@ -109,6 +112,7 @@ export function FocusDialog() {
   if (task && !tasks.some((t) => t.id === task.id)) tasks.unshift(task);
   return (
     <Modal title={f.mode === "work" ? "Focus" : "Break"} footer={<><button type="button" className="btn left" onClick={focus.stopFocus}>End session</button><button type="button" className="btn" onClick={close}>Hide</button><button type="button" data-focus className="btn go" onClick={running ? focus.pause : focus.resume}>{running ? "Pause" : untouched ? "Start" : "Resume"}</button></>}>
+      <About k="pomodoro" text />
       <p className="clock" role="timer">{mmss(left)}</p>
       <Field label="Working on"><select value={f.task ?? ""} onChange={(e) => focus.setFocusTask(e.target.value || undefined)}><option value="">Nothing in particular</option>{tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select></Field>
       {!running && f.mode === "work" && <Pick name="len" legend="Length" options={[...new Set([15, settings().work, 50, 90])].sort((a, b) => a - b).map((n) => [n, `${n} min`])} value={f.minutes} onChange={focus.setMinutes} />}

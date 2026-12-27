@@ -218,3 +218,13 @@ test("a closing dialog frees the keyboard at once and leaves nothing over the pa
   await page.keyboard.press("Escape"); await page.keyboard.press("2"); await expect(page.locator("h1")).toHaveText("Habits");
   await expect(page.locator("dialog,.scrim")).toHaveCount(0);
 });
+
+test("an info mark explains a method, also on top of another dialog", async ({ page }) => {
+  await start(page); await page.getByRole("button", { name: "Matrix" }).click();
+  await page.getByRole("button", { name: "Explain this view" }).click(); await expect(page.getByRole("dialog", { name: "Eisenhower matrix" })).toBeVisible();
+  await page.keyboard.press("Escape"); await expect(page.locator("dialog")).toHaveCount(0);
+  await page.keyboard.press("f"); await page.getByRole("button", { name: "How focus rounds help" }).click();
+  await expect(page.getByRole("dialog", { name: "Pomodoro focus rounds" })).toBeVisible();
+  await page.keyboard.press("Escape"); await expect(page.getByRole("dialog", { name: "Pomodoro focus rounds" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Focus" })).toBeVisible();
+});

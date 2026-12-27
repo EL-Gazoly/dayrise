@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { add, dayName, dow, fmt, today } from "@/lib/dates";
 import { freezeHabit, markHabit } from "@/lib/actions";
+import { About } from "./About";
 import * as m from "@/lib/model";
 import { all } from "@/lib/store";
 import { open } from "@/lib/ui";
@@ -103,6 +104,7 @@ export default function Habits() {
   return (
     <>
       <PageHead title="Habits" sub={list.length ? "Small and often. Miss a day and nothing breaks; just don’t miss two." : undefined}>
+        <About k="streak" />
         <button type="button" className="btn go" onClick={() => open({ type: "habit" })}><Icon n="plus" />New habit</button>
       </PageHead>
       <div className="wrap">
