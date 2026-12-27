@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/", name: "Dayrise", short_name: "Dayrise", description: "Daily board, habits and goals in one calm planner.",
-    start_url: "/", scope: "/", display: "standalone", background_color: "#dcecef", theme_color: "#bfe0e8",
+    start_url: "/", scope: "/", display: "standalone", background_color: "#e3e9fb", theme_color: "#aec6fa",
     categories: ["productivity", "lifestyle"],
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
