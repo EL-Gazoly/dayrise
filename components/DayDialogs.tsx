@@ -20,7 +20,7 @@ export function PlanDialog({ date }: { date: string }) {
     <Modal title={date === T ? "Plan the day" : `Plan ${fmt(date, { weekday: "long" })}`} footer={<button className="btn go">Start the day</button>}
       onSubmit={() => { if (draft.trim()) return addDraft(); close(); act(() => m.setDay(date, { plan: { intent: intent.trim() || undefined } })); }}>
       {left.length > 0 && <div className="row"><p className="grow">{plural(left.length, "unfinished task")} from earlier.</p><button type="button" className="btn" onClick={() => act(() => m.rollOver(left))}>Move to today</button></div>}
-      <fieldset className="f"><legend style={{ padding: 0, marginBottom: 5 }}>Which three matter most?</legend><span className="hint">If only these got done, the day would still count. {tops.length} of 3 chosen.</span>
+      <fieldset className="f"><legend style={{ padding: 0, marginBottom: 8 }}>Which three matter most?</legend><span className="hint">If only these got done, the day would still count. {tops.length} of 3 chosen.</span>
         {list.map((t) => <label key={t.id} className="ck"><input type="checkbox" checked={!!t.top} disabled={!t.top && tops.length >= 3} onChange={() => act(() => m.setTask(t.id, { top: t.top ? undefined : true }))} /><span className="grow">{t.title}</span>{t.est ? <span className="soft small">{duration(t.est)}</span> : null}</label>)}
         <div className="sub"><input aria-label="Add a task" placeholder="Add a task" value={draft} onChange={(e) => setDraft(e.target.value)} /><button type="button" className="btn" onClick={addDraft}>Add</button></div></fieldset>
       {mins > 0 && <p className="hint">{duration(mins)} planned{guess ? `, plus ${plural(guess, "task")} without an estimate` : ""}. {mins > room * 0.6 ? "That’s a full day. Things tend to take longer than planned; what could wait?" : "There’s breathing room for the unexpected."}</p>}
@@ -83,7 +83,7 @@ export function SearchDialog() {
   return (
     <Modal title="Search" onSubmit={() => out[0] && pick(out[0])}>
       <input data-focus type="search" aria-label="Search everything" placeholder="Tasks, habits, goals, journal" value={q} onChange={(e) => setQ(e.target.value)} />
-      <ul>{out.slice(0, 40).map((r) => <li key={r.k}><button type="button" style={{ width: "100%", textAlign: "left", minHeight: 52, borderTop: "1px solid var(--line)", padding: "6px 0" }} onClick={() => pick(r)}><b style={{ fontWeight: 600 }}>{r.title}</b><br /><span className="small soft">{r.sub}</span></button></li>)}{s && !out.length && <li className="soft">Nothing matches “{q}”.</li>}</ul>
+      <ul>{out.slice(0, 40).map((r) => <li key={r.k}><button type="button" style={{ width: "100%", textAlign: "left", minHeight: 56, borderTop: "1px solid var(--line)", padding: "8px 0" }} onClick={() => pick(r)}><b style={{ fontWeight: 600 }}>{r.title}</b><br /><span className="small soft">{r.sub}</span></button></li>)}{s && !out.length && <li className="soft">Nothing matches “{q}”.</li>}</ul>
     </Modal>
   );
 }

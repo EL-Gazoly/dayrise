@@ -22,14 +22,14 @@ export default function Insights() {
       <PageHead title="Insights" sub={line} />
       <div className="wrap">
         <div className="two-col block">
-          <section><h2 style={{ marginBottom: 14 }}>Today</h2>
+          <section><h2 style={{ marginBottom: 16 }}>Today</h2>
             <div className="today-ring">
               <svg width="170" height="170" viewBox="0 0 150 150" role="img" aria-label={`${t.done} of ${t.all} tasks done today`}>
                 <circle cx="75" cy="75" r={R} fill="none" stroke="var(--track)" strokeWidth="16" />
                 {p > 0 && <circle cx="75" cy="75" r={R} fill="none" stroke="var(--act)" strokeWidth="16" strokeLinecap="round" strokeDasharray={`${C * p} ${C}`} transform="rotate(-90 75 75)" />}
-                <text x="75" y="86" textAnchor="middle" fill="var(--ink)" style={{ font: "700 32px var(--display)" }}>{pct(p)}</text>
+                <text x="75" y="86" textAnchor="middle" fill="var(--ink)" style={{ font: "600 32px var(--display)" }}>{pct(p)}</text>
               </svg>
-              <div className="stack" style={{ gap: 10, fontSize: 18 }}><p><b>{t.done} of {t.all}</b> tasks</p><p><b>{habits.filter((b) => m.isHit(m.markOf(b.id, T))).length} of {habits.filter((b) => m.due(b, T)).length}</b> habits</p><p><b>{duration(m.focusMinutes(T))}</b> focused</p></div>
+              <div className="stack" style={{ gap: 8, fontSize: "var(--t4)" }}><p><b>{t.done} of {t.all}</b> tasks</p><p><b>{habits.filter((b) => m.isHit(m.markOf(b.id, T))).length} of {habits.filter((b) => m.due(b, T)).length}</b> habits</p><p><b>{duration(m.focusMinutes(T))}</b> focused</p></div>
             </div></section>
           <section>
             <div className="sect"><h2>Tasks by day</h2><div className="row" style={{ gap: 0 }}><IconButton n="left" label="Previous week" onClick={() => setOff(off - 1)} /><span className="small">{fmt(W, short)} to {fmt(add(W, 6), short)}</span><IconButton n="right" label="Next week" disabled={!off} onClick={() => setOff(off + 1)} /></div></div>
@@ -37,11 +37,11 @@ export default function Insights() {
               <div key={d} data-tip={`${fmt(d, { weekday: "long" })}: ${d > T ? `${x.all} planned` : `${x.done} of ${x.all} done`}`}><span className="num">{show && `${x.done}/${x.all}`}</span>{show && <i style={{ height: (x.all / max) * 82 + "%", ["--p" as string]: (x.done / x.all) * 100 + "%" }} />}</div>
             ); })}</div>
             <div className="days">{days.map((d) => <span key={d} style={d === T ? { color: "var(--ink)", fontWeight: 600 } : undefined}>{dayName(dow(d))}</span>)}</div>
-            <div className="key"><i style={{ background: "var(--bar)" }} /><span style={{ marginRight: 10 }}>Done</span><i style={{ background: "var(--track)" }} />Planned</div></section>
+            <div className="key"><i style={{ background: "var(--bar)" }} /><span style={{ marginRight: 8 }}>Done</span><i style={{ background: "var(--track)" }} />Planned</div></section>
         </div>
         <div className="two-col block">
-          <section><h2>Streaks</h2>{streaks.length ? <ul style={{ marginTop: 10 }}>{streaks.map(({ b, run, best }) => <li key={b.id} className="lrow"><span>{b.name}</span><span className="num"><b>{run}</b> <span className="soft small">best {best}</span></span></li>)}</ul> : <p className="soft" style={{ marginTop: 8 }}>Streaks appear once you <a href="#habits">add a habit</a>.</p>}</section>
-          <section><h2>Goals</h2>{goals.length ? <ul style={{ marginTop: 10 }}>{goals.map(({ g, p }) => <li key={g.id} className="lrow"><span>{g.title}</span><b className="num">{pct(p)}</b><Bar p={p} label={g.title} /></li>)}</ul> : <p className="soft" style={{ marginTop: 8 }}>Progress appears once you <a href="#goals">set a goal</a>.</p>}</section>
+          <section><h2>Streaks</h2>{streaks.length ? <ul style={{ marginTop: 8 }}>{streaks.map(({ b, run, best }) => <li key={b.id} className="lrow"><span>{b.name}</span><span className="num"><b>{run}</b> <span className="soft small">best {best}</span></span></li>)}</ul> : <p className="soft" style={{ marginTop: 8 }}>Streaks appear once you <a href="#habits">add a habit</a>.</p>}</section>
+          <section><h2>Goals</h2>{goals.length ? <ul style={{ marginTop: 8 }}>{goals.map(({ g, p }) => <li key={g.id} className="lrow"><span>{g.title}</span><b className="num">{pct(p)}</b><Bar p={p} label={g.title} /></li>)}</ul> : <p className="soft" style={{ marginTop: 8 }}>Progress appears once you <a href="#goals">set a goal</a>.</p>}</section>
         </div>
         {journal.length > 0 && <section className="block"><h2>Journal</h2>{journal.slice(0, more).map((d) => (
           <article key={d.id} className="entry"><div className="row"><h3>{fmt(d.date, { weekday: "long", day: "numeric", month: "long" })}</h3>{d.eve?.mood ? <span className="soft small">{MOODS[d.eve.mood - 1]}</span> : null}<button type="button" className="link small" onClick={() => open({ type: "reflect", date: d.date })}>Edit</button></div>

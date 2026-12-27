@@ -5,7 +5,7 @@ const OUT = "/tmp/dayrise-after";
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: "chrome" });
 const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-await page.goto("http://localhost:3000", { waitUntil: "networkidle" });
+await page.goto("http://192.168.1.3:3000", { waitUntil: "networkidle" });
 await page.waitForTimeout(500);
 if (await page.getByRole("button", { name: "Start my day" }).count()) await page.getByRole("button", { name: "Start my day" }).click();
 await page.waitForTimeout(300);
@@ -48,7 +48,7 @@ const shots = [];
 for (const width of [320, 390, 685, 768, 900, 1280]) {
   await page.setViewportSize({ width, height: width < 700 ? 740 : 900 });
   for (const route of ["today", "habits", "goals", "insights"]) {
-    await page.goto("http://localhost:3000/#" + route);
+    await page.goto("http://192.168.1.3:3000/#" + route);
     await page.waitForTimeout(180);
     const info = await check(route, width);
     if ([320, 390, 768, 1280].includes(width) && ["today", "habits", "insights"].includes(route)) {
@@ -57,7 +57,7 @@ for (const width of [320, 390, 685, 768, 900, 1280]) {
       shots.push({ name, heat: info.heat, navLabels: info.labels.map((l) => l.t) });
     }
   }
-  await page.goto("http://localhost:3000/#today");
+  await page.goto("http://192.168.1.3:3000/#today");
   await page.getByRole("button", { name: "Time blocks" }).click();
   await page.waitForTimeout(120);
   await check("time", width);

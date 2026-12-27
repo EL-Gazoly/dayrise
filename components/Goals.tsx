@@ -34,7 +34,7 @@ function GoalCard({ g }: { g: Goal }) {
   const when = g.done ? `Achieved ${fmt(g.done, { day: "numeric", month: "short", year: "numeric" })}` : left === null ? "" : left > 0 ? `${plural(left, "day")} left` : left === 0 ? "Due today" : `Was planned for ${fmt(g.deadline!, { day: "numeric", month: "short" })}. Pick a new date?`;
   return (
     <article className="goal">
-      <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}><div className="grow"><h3>{g.title}</h3>{g.why && <p className="small soft" style={{ marginTop: 4 }}>{g.why}</p>}</div><div style={{ margin: "-10px -10px 0 0" }}><IconButton n="pen" label={`Edit ${g.title}`} onClick={() => open({ type: "goal", id: g.id })} /></div></div>
+      <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}><div className="grow"><h3>{g.title}</h3>{g.why && <p className="small soft" style={{ marginTop: 4 }}>{g.why}</p>}</div><div style={{ margin: "-8px -8px 0 0" }}><IconButton n="pen" label={`Edit ${g.title}`} onClick={() => open({ type: "goal", id: g.id })} /></div></div>
       <Bar p={p} label={`Progress, ${g.title}`} />
       <div className="row small" style={{ justifyContent: "space-between" }}><b className="num">{pct(p)}</b><span className="soft">{when}</span></div>
       {parts.length > 1 && !g.done && <p className="small soft">Average of {parts.map(([n, v]) => `${n} ${pct(v)}`).join(", ")}</p>}
@@ -49,7 +49,7 @@ function GoalCard({ g }: { g: Goal }) {
         <summary>{[l.tasks.length && plural(l.tasks.length, "task"), l.repeats.length && plural(l.repeats.length, "repeating task"), l.habits.length && plural(l.habits.length, "habit")].filter(Boolean).join(", ")}</summary>
         <ul className="small">{l.habits.map((b) => <li key={b.id}>{b.name}, streak {m.streak(b).run}</li>)}{l.repeats.map((s) => <li key={s.id}>{s.title}, repeats</li>)}{todo.map((t) => <li key={t.id}>{t.title} <span className="soft">{fmt(t.date, { day: "numeric", month: "short" })}</span></li>)}{l.tasks.length > todo.length && <li className="soft">{l.tasks.length - todo.length} finished</li>}</ul>
       </details>}
-      <div className="row" style={{ marginTop: 10, gap: 6 + 10 }}>
+      <div className="row" style={{ marginTop: 8, gap: 16 }}>
         {!g.done && <><button type="button" className="link" onClick={() => open({ type: "task", date: today(), preset: { goal: g.id, area: g.area } })}>Add linked task</button><button type="button" className="link" onClick={() => open({ type: "habit", goal: g.id })}>Add linked habit</button></>}
         <button type="button" className="link" onClick={() => { act(() => put("goal", g.id, { done: g.done ? undefined : today() })); if (!g.done) toast(`“${g.title}” achieved. Take a moment to enjoy it.`, { win: true, undo: true }); }}>{g.done ? "Reopen" : "Mark achieved"}</button>
       </div>
@@ -65,7 +65,7 @@ export function Goals() {
         {!goals.length && <div className="empty"><h2>What do you want to be true a few months from now?</h2><p>Write one goal, why it matters, and two or three milestones. Link tasks and habits to it, and the progress bar moves by itself as you do the daily work.</p><button type="button" className="btn go" onClick={() => open({ type: "goal" })}>Set your first goal</button></div>}
         {[...m.areas(), null].map((a) => {
           const l = active.filter((g) => (a ? g.area === a.id : !get("area", g.area)));
-          return l.length > 0 && <section key={a?.id ?? "none"} className="block"><h2 hidden={!a && !active.some((g) => get("area", g.area))}>{a ? <><i className="dot" style={{ background: m.AREA_COLORS[a.color], width: 14, height: 14, marginRight: 9 }} />{a.name}</> : "No area"}</h2><div className="goals">{l.map((g) => <GoalCard key={g.id} g={g} />)}</div></section>;
+          return l.length > 0 && <section key={a?.id ?? "none"} className="block"><h2 hidden={!a && !active.some((g) => get("area", g.area))}>{a ? <><i className="dot" style={{ background: m.AREA_COLORS[a.color], width: 14, height: 14, marginRight: 8 }} />{a.name}</> : "No area"}</h2><div className="goals">{l.map((g) => <GoalCard key={g.id} g={g} />)}</div></section>;
         })}
         {done.length > 0 && <section className="block"><h2>Achieved</h2><div className="goals">{done.map((g) => <GoalCard key={g.id} g={g} />)}</div></section>}
       </div>
@@ -88,7 +88,7 @@ export function LifeList() {
           <datalist id="cats">{[...new Set([...cats, ...CATEGORIES])].map((c) => <option key={c} value={c} />)}</datalist>
           <button className="btn go">Add to list</button>
         </form>
-        <div className="wishes">{cats.map((c) => <section key={c}><h2 style={{ fontSize: 20, marginBottom: 8 }}>{c}</h2><ul>{list.filter((w) => catOf(w) === c).map((w) => (
+        <div className="wishes">{cats.map((c) => <section key={c}><h2 style={{ fontSize: "var(--t4)", marginBottom: 8 }}>{c}</h2><ul>{list.filter((w) => catOf(w) === c).map((w) => (
           <li key={w.id} className={`wish ${w.done ? "done" : ""}`}>
             <Check on={!!w.done} label={w.title} onChange={(at) => { act(() => put("wish", w.id, { done: w.done ? undefined : today() })); if (!w.done) { sparks(at.x, at.y); toast("One for the memory book.", { win: true, undo: true }); } }} />
             <button type="button" className="nm" onClick={() => open({ type: "wish", id: w.id })}>{w.title}{w.done && <span className="small"> {fmt(w.done, { month: "short", year: "numeric" })}</span>}</button>
@@ -114,9 +114,9 @@ export function Review() {
           <section className="stack">{QUESTIONS.map(([k, q, hint]) => <label key={k + w} className="f">{q}<small>{hint}</small><textarea value={r?.[k] ?? ""} onChange={(e) => save({ [k]: e.target.value })} /></label>)}
             <div className="row"><button type="button" className="btn go" disabled={!!r?.done} style={r?.done ? { opacity: 0.6 } : undefined} onClick={() => { act(() => save({ done: 1 })); toast(r?.focus ? "Review finished. Your focus is set for next week." : "Review finished.", { win: true }); go("today"); }}>{r?.done ? "Review finished" : "Finish review"}</button><span className="soft small">Saves as you type</span></div></section>
           <section><h2>The week in facts</h2>
-            <div className="stats" style={{ margin: "16px 0 24px", flexWrap: "wrap", gap: "14px 34px" }}>
+            <div className="stats" style={{ margin: "16px 0 24px", flexWrap: "wrap", gap: "16px 32px" }}>
               <div className="stat"><b className="num">{f.done}</b><span className="small soft">of {plural(f.all, "task")} done</span></div><div className="stat"><b className="num">{f.habits}</b><span className="small soft">of {f.habitsDue} habit check-offs</span></div><div className="stat"><b className="num">{duration(f.focus)}</b><span className="small soft">focused</span></div></div>
-            {wins.length > 0 && <><h3>You finished</h3><ul style={{ marginTop: 6 }}>{wins.slice(0, 12).map((t) => <li key={t.id} style={{ padding: "5px 0" }}>{t.title}</li>)}{wins.length > 12 && <li className="soft">and {wins.length - 12} more</li>}</ul></>}</section>
+            {wins.length > 0 && <><h3>You finished</h3><ul style={{ marginTop: 8 }}>{wins.slice(0, 12).map((t) => <li key={t.id} style={{ padding: "4px 0" }}>{t.title}</li>)}{wins.length > 12 && <li className="soft">and {wins.length - 12} more</li>}</ul></>}</section>
         </div>
         {past.length > 0 && <section className="block" style={{ marginTop: 40 }}><h2>Earlier reviews</h2>{past.map((x) => <details key={x.id} className="entry"><summary>Week of {fmt(x.id.slice(2), { day: "numeric", month: "long", year: "numeric" })}</summary>{QUESTIONS.map(([k, q]) => x[k] && <p key={k}><b>{q}</b>{"\n"}{x[k]}</p>)}</details>)}</section>}
       </div>

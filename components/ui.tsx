@@ -46,7 +46,7 @@ export function Pick<T extends string | number>({ name, legend, hint, options, v
   name: string; legend: string; hint?: string; options: [T, ReactNode, string?][]; value: T | T[] | undefined; onChange: (v: T) => void; multi?: boolean;
 }) {
   return (
-    <fieldset className="f"><legend style={{ padding: 0, marginBottom: 5 }}>{legend}</legend>{hint && <span className="hint">{hint}</span>}
+    <fieldset className="f"><legend style={{ padding: 0, marginBottom: 8 }}>{legend}</legend>{hint && <span className="hint">{hint}</span>}
       <div className="pick">{options.map(([v, text, aria]) => (
         <label key={String(v)}><input type={multi ? "checkbox" : "radio"} name={name} aria-label={aria} checked={Array.isArray(value) ? value.includes(v) : value === v} onChange={() => onChange(v)} /><span>{text}</span></label>
       ))}</div>
@@ -89,7 +89,7 @@ export function Toasts() {
   }, [toasts, dialog]);
   return (
     <div id="toasts" ref={ref} popover="manual" role="status" aria-live="polite">
-      {toasts.map((t) => <div key={t.id} className={`toast ${t.win ? "win" : ""}`}><span style={{ paddingRight: 10 }}>{t.text}</span>{t.undo && <button type="button" onClick={undoLast}>Undo</button>}</div>)}
+      {toasts.map((t) => <div key={t.id} className={`toast ${t.win ? "win" : ""}`}><span style={{ paddingRight: 8 }}>{t.text}</span>{t.undo && <button type="button" onClick={undoLast}>Undo</button>}</div>)}
     </div>
   );
 }

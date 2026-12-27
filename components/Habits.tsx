@@ -10,19 +10,33 @@ import { Icon, PageHead, pct } from "./ui";
 
 /** GitHub-style year grid. `value` returns a colour token and a description. */
 function Heatmap({ label, value }: { label: string; value: (d: string) => [string, string] }) {
-  const T = today(), S = 13, start = add(m.weekOf(T), -52 * 7);
+  const T = today(), start = add(m.weekOf(T), -52 * 7);
   const cells = [], months = [];
-  let month = "", lastX = -99;
+  let month = "", lastCol = -99, cols = 0;
   for (let i = 0; i < 371; i++) {
-    const d = add(start, i), x = Math.floor(i / 7) * S;
+    const d = add(start, i), col = Math.floor(i / 7);
     if (d > T) break;
-    if (i % 7 === 0 && d.slice(0, 7) !== month) { month = d.slice(0, 7); if (x - lastX > 28 && (i || +d.slice(8) < 15)) { months.push(<text key={d} x={x} y={11}>{fmt(d, { month: "short" })}</text>); lastX = x; } }
+    cols = col + 1;
+    if (i % 7 === 0 && d.slice(0, 7) !== month) {
+      month = d.slice(0, 7);
+      if (col - lastCol > 2 && (i || +d.slice(8) < 15)) {
+        const name = fmt(d, { month: "short" });
+        months.push(<span key={d} style={{ gridColumn: col + 1, justifySelf: col > 48 ? "end" : "start" }}><span className="heatfull">{name}</span><span className="heattiny">{name.slice(0, 1)}</span></span>);
+        lastCol = col;
+      }
+    }
     const [c, tip] = value(d);
-    cells.push(<rect key={d} x={x} y={18 + (i % 7) * S} width={11} height={11} rx={2.5} fill={`var(--${c})`} data-tip={`${fmt(d, { day: "numeric", month: "short" })}: ${tip}`} />);
+    cells.push(<i key={d} style={{ gridColumn: col + 1, gridRow: (i % 7) + 1, background: `var(--${c})` }} data-tip={`${fmt(d, { day: "numeric", month: "short" })}: ${tip}`} />);
   }
-  return <div className="heatbox" tabIndex={0} role="group" aria-label={label}><svg className="heat" viewBox={`0 0 ${53 * S} ${18 + 7 * S}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={label}>{months}{cells}</svg></div>;
+  const grid = { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` };
+  return (
+    <div className="heatbox" tabIndex={0} role="group" aria-label={label}>
+      <div className="heatmonths" style={grid} aria-hidden="true">{months}</div>
+      <div className="heatgrid" style={grid} role="img" aria-label={label}>{cells}</div>
+    </div>
+  );
 }
-const Key = ({ c, children }: { c: string; children: string }) => <><i style={{ background: `var(--${c})` }} /><span style={{ marginRight: 10 }}>{children}</span></>;
+const Key = ({ c, children }: { c: string; children: string }) => <><i style={{ background: `var(--${c})` }} /><span style={{ marginRight: 8 }}>{children}</span></>;
 const WORD = { done: "done", min: "small version", freeze: "frozen" };
 
 function overall(d: string): [string, string] {
@@ -46,10 +60,10 @@ function History({ b }: { b: Habit }) {
     month = add(first, -1).slice(0, 7);
   }
   return (
-    <div style={{ marginTop: 14 }}>
+    <div style={{ marginTop: 16 }}>
       <Heatmap label={`${b.name}, last 12 months`} value={(d) => { const k = m.markOf(b.id, d); return [k === "done" ? "g4" : k === "min" ? "g2" : k === "freeze" ? "ice" : "g0", k ? WORD[k] : m.due(b, d) ? "not marked" : "not due"]; }} />
       <div className="key"><Key c="g4">Done</Key><Key c="g2">Small version</Key><Key c="ice">Frozen</Key></div>
-      {rows.length > 0 && <table style={{ maxWidth: 520, marginTop: 14 }}><thead><tr><th>Month</th><th>Done</th><th>Due</th><th>Rate</th></tr></thead><tbody>{rows}</tbody></table>}
+      {rows.length > 0 && <table style={{ maxWidth: 520, marginTop: 16 }}><thead><tr><th>Month</th><th>Done</th><th>Due</th><th>Rate</th></tr></thead><tbody>{rows}</tbody></table>}
     </div>
   );
 }
@@ -74,7 +88,7 @@ function HabitRow({ b }: { b: Habit }) {
         <div className="stats"><div className="stat"><b className="num">{s.run}</b><span className="small soft">streak</span></div><div className="stat"><b className="num">{s.best}</b><span className="small soft">best</span></div></div>
       </div>
       {(b.cue || b.min || (b.if && b.then)) && <p className="recipe">{b.cue && <><b>{b.cue}</b>, I do it. </>}{b.min && <>On a hard day: <b>{b.min}</b>. </>}{b.if && b.then && <>If <b>{b.if}</b>, then <b>{b.then}</b>.</>}</p>}
-      <div className="row" style={{ marginTop: 8, gap: 18 }}>
+      <div className="row" style={{ marginTop: 8, gap: 16 }}>
         <button type="button" className="link" aria-expanded={history} onClick={() => setHistory(!history)}>{history ? "Hide history" : "History"}</button>
         <button type="button" className="link" onClick={() => open({ type: "habit", id: b.id })}>Edit</button>
         <button type="button" className="link" onClick={() => freezeHabit(b.id)}>{frozen ? "Unfreeze today" : `Freeze today (${m.freezesLeft(b.id, T)} left this month)`}</button>

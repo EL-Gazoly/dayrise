@@ -78,25 +78,28 @@ function Sky({ date }: { date: string }) {
   // Drawn twice: dark on the card, and a hidden-from-readers white copy that only shows where there is water.
   const face = (copy: boolean) => (
     <div className="face">
-      <div className="datenav">
+      <div>
+        {copy ? <div className="h1">{title}</div> : <h1 className="h1">{title}</h1>}
+        {aim && <p className="aim">{aim}</p>}
+      </div>
+      <p className="count num"><b>{count}</b>{say && <span>{say}</span>}</p>
+      <div className="controls"><div className="datenav">
         <IconButton n="left" label="Previous day" title="Previous day ( [ )" onClick={() => goDate(add(date, -1))} />
         <IconButton n="right" label="Next day" title="Next day ( ] )" onClick={() => goDate(add(date, 1))} />
         <IconButton n="cal" label="Pick a date" onClick={() => open({ type: "calendar" })} />
         {rel !== 0 && <button type="button" className="btn" onClick={() => goDate(T)}>Back to today</button>}
       </div>
-      <div>
-        {copy ? <div className="h1">{title}</div> : <h1 className="h1">{title}</h1>}
-        {aim && <p className="aim">{aim}</p>}
-      </div>
       <div className="doors">
         {rel >= 0 && <button type="button" className="btn" onClick={() => open({ type: "plan", date })}>Plan the day</button>}
         {rel <= 0 && <button type="button" className="btn" onClick={() => open({ type: "reflect", date })}>{eve ? "Edit reflection" : "Reflect"}</button>}
-      </div>
-      <p className="count num"><b>{count}</b>{say && <span>{say}</span>}</p>
+      </div></div>
     </div>
   );
+  // The sun crosses from 6:00 to 20:00 and rests on the horizon outside those hours. Other days show noon.
+  const sun = rel === 0 ? Math.min(1, Math.max(0, (nowMin() - 360) / 840)) : 0.5;
   return (
-    <header id="sky" style={{ "--level": Math.round(p * 1000) / 10 } as CSSProperties}>
+    <header id="sky" style={{ "--level": Math.round(p * 1000) / 10, "--sun": sun } as CSSProperties}>
+      <i className="sun" aria-hidden="true" />
       {face(false)}
       <div className="sea" aria-hidden="true" inert>{face(true)}</div>
     </header>
@@ -187,7 +190,7 @@ function Board({ date, tasks }: { date: string; tasks: Task[] }) {
 const QUADS = [["11", "Do first", "Urgent and important"], ["01", "Schedule", "Important, not urgent. Goals live here."], ["10", "Hand off or batch", "Urgent, not important"], ["00", "Let go", "Neither. Is it worth keeping?"]];
 const unsorted = (t: Task) => t.urgent === undefined && t.imp === undefined;
 const Matrix = ({ tasks }: { tasks: Task[] }) => (
-  <div className="matrix">{tasks.some(unsorted) && <div className="tray"><Column zone="unsorted" title="Not sorted yet" tasks={tasks.filter(unsorted)} empty=""><p className="hint" style={{ padding: "10px 6px 0" }}>Drag each one where it belongs.</p></Column></div>}{QUADS.map(([q, title, sub]) => (
+  <div className="matrix">{tasks.some(unsorted) && <div className="tray"><Column zone="unsorted" title="Not sorted yet" tasks={tasks.filter(unsorted)} empty=""><p className="hint" style={{ padding: "8px 8px 0" }}>Drag each one where it belongs.</p></Column></div>}{QUADS.map(([q, title, sub]) => (
     <section key={q} className="quad" data-drop={"q" + q} aria-label={title}><header><h3>{title}</h3><p className="small soft">{sub}</p></header>
       <ul className="list">{tasks.filter((t) => !unsorted(t) && +!!t.urgent + "" + +!!t.imp === q).map((t) => <Card key={t.id} t={t} />)}</ul></section>
   ))}</div>
@@ -216,7 +219,7 @@ function TimeBlocks({ date, tasks }: { date: string; tasks: Task[] }) {
   return (
     <div className="time">
       <Column zone="unsched" title="Not scheduled" tasks={off} empty="Everything has a time.">
-        <p className="hint" style={{ padding: "12px 6px 0" }}>Drag a task onto the day, or pick an hour to add one there.{total > 0 && ` ${duration(total)} blocked.`}</p>
+        <p className="hint" style={{ padding: "8px 8px 0" }}>Drag a task onto the day, or pick an hour to add one there.{total > 0 && ` ${duration(total)} blocked.`}</p>
       </Column>
       <div className="tl" data-drop="time" data-from={from} style={{ height: (to - from) * HOUR }}>
         {Array.from({ length: to - from }, (_, i) => (
@@ -247,7 +250,7 @@ export default function Today() {
       </div>
       <div id="view">
         <Prompt date={date} />
-        {habits.length > 0 && <section aria-label="Habits"><div className="sect"><h2>Habits</h2><span className="soft num">{habits.filter((b) => m.isHit(m.markOf(b.id, date))).length} of {habits.length}</span></div>
+        {habits.length > 0 && <section className="habits" aria-label="Habits"><div className="sect"><h2>Habits</h2><span className="soft num">{habits.filter((b) => m.isHit(m.markOf(b.id, date))).length} of {habits.length}</span></div>
           <ul className="hstrip">{habits.map((b) => <HabitChip key={b.id} b={b} date={date} />)}</ul></section>}
         <div className="bar">
           <div className="seg" role="group" aria-label="View">{([["board", "Board"], ["time", "Time blocks"], ["matrix", "Matrix"]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={board === k} onClick={() => setUI({ board: k })}>{n}</button>)}</div>

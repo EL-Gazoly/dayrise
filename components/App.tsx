@@ -81,8 +81,7 @@ function Shell() {
       <div id="app">
         <nav id="nav" aria-label="Main">
           {NAV.map(([r, n, i]) => <a key={r} href={"#" + r} aria-current={route === r || (r === "goals" && (route === "life-list" || route === "review")) ? "page" : undefined} onClick={() => { if (r === "today" && route === "today" && date !== today()) goDate(today()); }}><Icon n={i} />{n}</a>)}
-          <button type="button" className="end desk" onClick={() => open({ type: "search" })}><Icon n="find" />Search</button>
-          <button type="button" className="mob" aria-label="Search" onClick={() => open({ type: "search" })}><Icon n="find" />Search</button>
+          <button type="button" className="end" onClick={() => open({ type: "search" })}><Icon n="find" />Search</button>
           <button type="button" className={trouble ? "alert" : ""} aria-label={trouble ? "Settings, sync needs attention" : undefined} onClick={() => open({ type: "settings" })}><Icon n="gear" />Settings</button>
         </nav>
         <main id="main" tabIndex={-1}><View /></main>
