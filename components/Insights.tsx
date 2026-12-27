@@ -27,7 +27,7 @@ export default function Insights() {
               <svg width="170" height="170" viewBox="0 0 150 150" role="img" aria-label={`${t.done} of ${t.all} tasks done today`}>
                 <circle cx="75" cy="75" r={R} fill="none" stroke="var(--track)" strokeWidth="16" />
                 {p > 0 && <circle cx="75" cy="75" r={R} fill="none" stroke="var(--act)" strokeWidth="16" strokeLinecap="round" strokeDasharray={`${C * p} ${C}`} transform="rotate(-90 75 75)" />}
-                <text x="75" y="86" textAnchor="middle" fill="var(--ink)" style={{ font: "900 32px var(--display)" }}>{pct(p)}</text>
+                <text x="75" y="86" textAnchor="middle" fill="var(--ink)" style={{ font: "700 32px var(--display)" }}>{pct(p)}</text>
               </svg>
               <div className="stack" style={{ gap: 10, fontSize: 18 }}><p><b>{t.done} of {t.all}</b> tasks</p><p><b>{habits.filter((b) => m.isHit(m.markOf(b.id, T))).length} of {habits.filter((b) => m.due(b, T)).length}</b> habits</p><p><b>{duration(m.focusMinutes(T))}</b> focused</p></div>
             </div></section>

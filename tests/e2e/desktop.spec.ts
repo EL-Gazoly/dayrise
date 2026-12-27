@@ -191,7 +191,13 @@ test("installable, and opens offline after one visit", async ({ page, context, r
   await context.setOffline(true); await page.reload();
   await expect(card(page, "Offline task")).toHaveCount(1);
   await quickAdd(page, "Added offline"); await page.reload(); await expect(card(page, "Added offline")).toHaveCount(1);
-  expect(await page.evaluate(() => document.fonts.check("700 20px " + getComputedStyle(document.documentElement).getPropertyValue("--font-nunito").split(",")[0]))).toBe(true);
+  const fonts = await page.evaluate(() => {
+    const css = getComputedStyle(document.documentElement);
+    const name = (v: string) => css.getPropertyValue(v).split(",")[0].trim();
+    return { sans: document.fonts.check("700 20px " + name("--font-sans")), display: document.fonts.check("700 20px " + name("--font-display")) };
+  });
+  expect(fonts.sans).toBe(true);
+  expect(fonts.display).toBe(true);
 });
 
 test("the water follows the tasks, and its white copy of the words stays out of the way", async ({ page }) => {
