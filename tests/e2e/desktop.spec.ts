@@ -212,3 +212,9 @@ test("the water follows the tasks, and its white copy of the words stays out of 
   await expect(sky.locator(".sea")).toHaveAttribute("aria-hidden", "true"); await expect(sky.locator(".sea")).toHaveAttribute("inert", "");
   await page.getByRole("button", { name: "Next day" }).click(); await expect(page.locator("h1")).toContainText("Tomorrow"); await expect.poll(level).toBe(0);
 });
+
+test("a closing dialog frees the keyboard at once and leaves nothing over the page", async ({ page }) => {
+  await start(page); await page.keyboard.press("n"); await page.locator("#title").fill("Never saved");
+  await page.keyboard.press("Escape"); await page.keyboard.press("2"); await expect(page.locator("h1")).toHaveText("Habits");
+  await expect(page.locator("dialog,.scrim")).toHaveCount(0);
+});

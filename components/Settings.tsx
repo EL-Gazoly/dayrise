@@ -53,26 +53,26 @@ export function SettingsDialog() {
   return (
     <Modal title="Settings" footer={<button type="button" className="btn go" onClick={close}>Close</button>}>
       {inst.state !== "installed" && <section className="empty" style={{ padding: 16 }}><h3>Install Dayrise</h3>{inst.state === "ready" ? <><p>Its own window and icon. Works offline.</p><button type="button" className="btn go" onClick={install}>Install</button></> : <p>{inst.ios ? "In Safari, tap Share, then Add to Home Screen." : "Open the browser menu and choose Install app, or Add to Home screen."}</p>}</section>}
-      <Pick name="theme" legend="Appearance" options={[["auto", "Match device"], ["light", "Light"], ["dark", "Dark"]]} value={c.theme} onChange={(theme) => set({ theme })} />
+      <section className="group"><Pick name="theme" legend="Appearance" options={[["auto", "Match device"], ["light", "Light"], ["dark", "Dark"]]} value={c.theme} onChange={(theme) => set({ theme })} />
       <Toggle label="Show the Top 3 lane" checked={c.top3} onChange={(top3) => set({ top3 })} />
       <div className="g3"><Field label="Week starts"><select value={c.weekStart} onChange={(e) => set({ weekStart: +e.target.value })}>{[6, 0, 1].map((d) => <option key={d} value={d}>{dayName(d, "long")}</option>)}</select></Field><Field label="Day from"><select value={c.dayFrom} onChange={(e) => set({ dayFrom: +e.target.value, dayTo: Math.max(c.dayTo, +e.target.value + 1) })}>{hourOptions(0, 22)}</select></Field><Field label="Day to"><select value={c.dayTo} onChange={(e) => set({ dayTo: Math.max(+e.target.value, c.dayFrom + 1) })}>{hourOptions(1, 24)}</select></Field></div>
-      <h3>Reminders</h3>
+      </section><section className="group"><h3>Reminders</h3>
       <Toggle label="Notify me" hint="While Dayrise is open or running in the background, including at the start of time blocks." checked={c.remind} onChange={remind} />
       <div className="g2"><Field label="Morning plan"><input type="time" required value={c.morning} onChange={(e) => e.target.value && set({ morning: e.target.value })} /></Field><Field label="Evening reflection"><input type="time" required value={c.evening} onChange={(e) => e.target.value && set({ evening: e.target.value })} /></Field></div>
       <div><button type="button" className="btn" onClick={() => download("dayrise-reminders.ics", calendarFile(), "text/calendar")}>Get as calendar file</button><p className="hint" style={{ marginTop: 8 }}>Adds both to your calendar, so they ring even when the app is closed.</p></div>
-      <h3>Focus timer</h3>
+      </section><section className="group"><h3>Focus timer</h3>
       <div className="g3">{minutes("work", "Focus")}{minutes("short", "Break")}{minutes("long", "Long break")}</div>
       <Toggle label="Chime when time is up" checked={c.sound} onChange={(sound) => set({ sound })} />
-      <SyncSection />
-      <h3>Your data</h3>
+      </section><section className="group"><SyncSection /></section>
+      <section className="group"><h3>Your data</h3>
       <p className="hint">{isPersisted() ? synced ? "Saved in this browser first, then in your database. An export is a separate backup." : "Everything is stored in this browser, on this device. Export now and then as a backup, or to move to another device." : "This browser is blocking storage, so changes last only until you close the page. Export before you leave."}</p>
       <div className="row"><button type="button" className="btn" onClick={() => download(`dayrise-${today()}.json`, serialize(), "application/json")}>Export backup</button><button type="button" className="btn" onClick={() => file.current?.click()}>Import backup</button>
         <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Backup file" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; const s = await f.text(); try { if (JSON.parse(s)?.app !== "dayrise") throw 0; setPending(s); } catch { toast("That file isn’t a Dayrise backup."); } }} />
         {samples.length > 0 && <button type="button" className="btn" onClick={() => act(() => { samples.forEach((s) => { all("task").filter((t) => t.series === s.id).forEach((t) => remove(t.id)); remove(s.id); }); }, "Sample tasks removed")}>Remove sample tasks</button>}</div>
       {pending && <div className="empty" style={{ padding: 16 }}><p><b>Import this backup?</b> Merge keeps the newest version of each item. Replace makes {synced ? "every device" : "this device"} match the file.</p><div className="row"><button type="button" className="btn go" onClick={() => restore("merge")}>Merge</button><button type="button" className="btn" onClick={() => restore("replace")}>Replace everything</button><button type="button" className="btn" onClick={() => setPending(null)}>Cancel</button></div></div>}
       {erase ? <div className="empty" style={{ padding: 16 }}><p><b>Erase everything{synced ? " on every device and in the database" : " on this device"}?</b> This can’t be undone. Export a backup first if you might want it.</p><div className="row"><button type="button" className="btn warn" onClick={() => { eraseAll(); close(); }}>Erase everything</button><button type="button" className="btn" onClick={() => setErase(false)}>Keep my data</button></div></div>
-        : <button type="button" className="btn warn" style={{ justifySelf: "start" }} onClick={() => setErase(true)}>Erase all data</button>}
-      <details><summary>Why it works this way</summary><ul className="stack small" style={{ paddingTop: 8, gap: 8 }}>
+        : <button type="button" className="btn warn" style={{ justifySelf: "start" }} onClick={() => setErase(true)}>Erase all data</button>}</section>
+      <details className="group"><summary>Why it works this way</summary><ul className="stack small" style={{ paddingTop: 8, gap: 8 }}>
         <li><b>If-then plans.</b> Deciding when and where you’ll act raises follow-through (Gollwitzer and Sheeran, 2006).</li>
         <li><b>Missing one day is fine.</b> A single missed day didn’t harm habit formation, and the median habit took 66 days (Lally and colleagues, 2010).</li>
         <li><b>Seeing progress.</b> Tracking progress makes reaching a goal more likely (Harkin and colleagues, 2016).</li>
@@ -103,7 +103,7 @@ export function WelcomeDialog() {
     <Modal title="Welcome to Dayrise" dismissable={false} onSubmit={() => start(true)} footer={<><button type="button" className="btn left" onClick={() => start(false)}>Start empty</button><button className="btn go" data-focus>Start my day</button></>}>
       <p>Each day gets its own board. Put your three most important tasks up top, and watch the water rise as you finish things.</p>
       <Pick name="areas" legend="Which parts of life do you want to look after?" hint="Pick a few, or skip this. You can change them later." multi options={AREAS.map((a) => [a, a])} value={areas} onChange={(a) => setAreas(areas.includes(a) ? areas.filter((x) => x !== a) : [...areas, a])} />
-      <fieldset className="f"><legend style={{ padding: 0, marginBottom: 8 }}>Sample repeating tasks</legend><span className="hint">To show how repeats work. Edit or delete them any time.</span>
+      <fieldset className="f group"><legend style={{ padding: 0, marginBottom: 8 }}>Sample repeating tasks</legend><span className="hint">To show how repeats work. Edit or delete them any time.</span>
         {SAMPLES.map((s) => <Toggle key={s.title} label={<>{s.title} <span className="soft">{s.when}</span></>} checked={picks.includes(s.title)} onChange={(on) => setPicks(on ? [...picks, s.title] : picks.filter((x) => x !== s.title))} />)}</fieldset>
     </Modal>
   );

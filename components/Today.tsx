@@ -1,4 +1,5 @@
 "use client";
+import { motion } from "motion/react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { add, between, clock, duration, fmt, fromHM, nowMin, today } from "@/lib/dates";
 import { changeStatus, dropTask, markHabit } from "@/lib/actions";
@@ -7,8 +8,8 @@ import { get, settings } from "@/lib/store";
 import { act, go, goDate, open, setUI, toast } from "@/lib/ui";
 import { startFocus } from "@/lib/focus";
 import type { Habit, Task } from "@/lib/types";
-import { Check, Icon, IconButton, plural, useUI } from "./ui";
-import { HOUR } from "./useDrag";
+import { Check, Icon, IconButton, Pill, plural, SPRING, useSlide, useUI } from "./ui";
+import { dropping, HOUR } from "./useDrag";
 
 const PRI = ["", "Low", "Medium", "High"];
 export const AreaName = ({ id }: { id?: string }) => {
@@ -43,7 +44,7 @@ function moveByKey(e: KeyboardEvent, t: Task) {
 }
 
 export function Card({ t }: { t: Task }) {
-  const goal = get("goal", t.goal), steps = t.subs?.length ?? 0;
+  const goal = get("goal", t.goal), steps = t.subs?.length ?? 0, { board, date } = useUI();
   const meta: ReactNode[] = [];
   if (t.status === "doing" && t.top && settings().top3) meta.push(<b key="s">In progress</b>);
   if (t.at !== undefined) meta.push(<span key="at"><Icon n="clock" />{clock(t.at)}</span>);
@@ -55,15 +56,16 @@ export function Card({ t }: { t: Task }) {
   if (t.tag) meta.push(<span key="tag">#{t.tag}</span>);
   if (goal) meta.push(<span key="goal"><Icon n="flag" />{goal.title}</span>);
   if ((t.rolled ?? 0) > 1 && t.status !== "done") meta.push(<span key="roll">Moved a few times. Smaller first step?</span>);
+  // The id holds the view and day, so a card travels within one board but never between boards.
   return (
-    <li className={`card ${t.status === "done" ? "done" : ""}`} data-card={t.id}>
+    <motion.li layoutId={board + date + t.id} layout="position" transition={dropping ? { duration: 0 } : SPRING} className={`card ${t.status === "done" ? "done" : ""}`} data-card={t.id}>
       <Check on={t.status === "done"} label={`Done: ${t.title}`} onChange={(at) => changeStatus(t, t.status === "done" ? "todo" : "done", at)} />
       <button type="button" className="t" onClick={() => open({ type: "task", id: t.id })} onKeyDown={(e) => moveByKey(e, t)}>
         <span>{t.title}</span>{meta.length > 0 && <span className="meta">{meta}</span>}
       </button>
       {t.status !== "done" && <button type="button" className="play" aria-label={`Focus on ${t.title}`} title="Start a focus timer" onClick={() => startFocus(t.id)}><Icon n="timer" /></button>}
       <span className="grip" aria-hidden="true"><Icon n="grip" /></span>
-    </li>
+    </motion.li>
   );
 }
 
@@ -241,25 +243,25 @@ export default function Today() {
   const { date, board, area } = useUI(), all = m.tasksOn(date), touch = useRef<number[]>([]);
   const habits = m.activeHabits().filter((b) => m.due(b, date) || m.markOf(b.id, date));
   const used = m.areas().filter((a) => a.id === area || all.some((t) => t.area === a.id)), tasks = area ? all.filter((t) => t.area === area) : all;
-  const View = { board: Board, time: TimeBlocks, matrix: Matrix }[board];
+  const View = { board: Board, time: TimeBlocks, matrix: Matrix }[board], day = useSlide<HTMLDivElement>(date), tab = useSlide<HTMLDivElement>(["board", "time", "matrix"].indexOf(board));
   return (
     <div id="today">
       <div onTouchStart={(e) => { touch.current = [e.touches[0].clientX, e.touches[0].clientY]; }}
         onTouchEnd={(e) => { const [x, y] = touch.current, dx = e.changedTouches[0].clientX - x; if (Math.abs(dx) > 70 && Math.abs(e.changedTouches[0].clientY - y) < 50) goDate(add(date, dx < 0 ? 1 : -1)); }}>
         <Sky date={date} />
       </div>
-      <div id="view">
+      <div id="view" ref={day}>
         <Prompt date={date} />
         {habits.length > 0 && <section className="habits" aria-label="Habits"><div className="sect"><h2>Habits</h2><span className="soft num">{habits.filter((b) => m.isHit(m.markOf(b.id, date))).length} of {habits.length}</span></div>
           <ul className="hstrip">{habits.map((b) => <HabitChip key={b.id} b={b} date={date} />)}</ul></section>}
         <div className="bar">
-          <div className="seg" role="group" aria-label="View">{([["board", "Board"], ["time", "Time blocks"], ["matrix", "Matrix"]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={board === k} onClick={() => setUI({ board: k })}>{n}</button>)}</div>
+          <div className="seg" role="group" aria-label="View">{([["board", "Board"], ["time", "Time blocks"], ["matrix", "Matrix"]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={board === k} onClick={() => setUI({ board: k })}>{board === k && <Pill id="board" />}{n}</button>)}</div>
           <div className="row">
             {(used.length > 1 || area) && <select aria-label="Filter by area" value={area} onChange={(e) => setUI({ area: e.target.value })}><option value="">All areas</option>{used.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
             <button type="button" className="btn go desk" title="New task (N)" onClick={() => open({ type: "task", date })}><Icon n="plus" />New task</button>
           </div>
         </div>
-        <View date={date} tasks={tasks} />
+        <div ref={tab}><View date={date} tasks={tasks} /></div>
       </div>
     </div>
   );

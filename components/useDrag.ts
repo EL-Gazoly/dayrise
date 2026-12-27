@@ -11,6 +11,8 @@ import { taskById } from "@/lib/model";
  * elements outside React's tree.
  */
 export const HOUR = 56;
+/** True while a drop is being applied: the person already moved that card, so it should not travel again. */
+export let dropping = false;
 
 export function useDrag() {
   useEffect(() => {
@@ -98,7 +100,7 @@ export function useDrag() {
       if (!source || e.pointerId !== pointer) return;
       if (!ghost) return reset();
       const target = zone, b = before, min = minutes, visible = target ? [...target.querySelectorAll<HTMLElement>("[data-card]")].map((c) => c.dataset.card!) : [];
-      justDragged = true; setTimeout(() => { justDragged = false; }); reset(); // the browser's own click comes before any timer
+      justDragged = dropping = true; setTimeout(() => { justDragged = dropping = false; }); reset(); // the browser's own click comes before any timer
       if (target) dropTask(id, target.dataset.drop!, { before: b, minutes: min, visible });
     };
     const cancel = (e: PointerEvent) => { if (e.pointerId === pointer) reset(); };

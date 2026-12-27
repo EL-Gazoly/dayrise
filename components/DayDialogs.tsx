@@ -8,7 +8,7 @@ import { all, get, settings } from "@/lib/store";
 import { act, close, go, goDate, open, toast } from "@/lib/ui";
 import { weekDays } from "./TaskDialog";
 import { MOODS } from "./Insights";
-import { Field, IconButton, Modal, Pick, plural } from "./ui";
+import { Field, IconButton, Modal, Pick, plural, useSlide } from "./ui";
 
 
 export function PlanDialog({ date }: { date: string }) {
@@ -20,7 +20,7 @@ export function PlanDialog({ date }: { date: string }) {
     <Modal title={date === T ? "Plan the day" : `Plan ${fmt(date, { weekday: "long" })}`} footer={<button className="btn go">Start the day</button>}
       onSubmit={() => { if (draft.trim()) return addDraft(); close(); act(() => m.setDay(date, { plan: { intent: intent.trim() || undefined } })); }}>
       {left.length > 0 && <div className="row"><p className="grow">{plural(left.length, "unfinished task")} from earlier.</p><button type="button" className="btn" onClick={() => act(() => m.rollOver(left))}>Move to today</button></div>}
-      <fieldset className="f"><legend style={{ padding: 0, marginBottom: 8 }}>Which three matter most?</legend><span className="hint">If only these got done, the day would still count. {tops.length} of 3 chosen.</span>
+      <fieldset className="f group"><legend style={{ padding: 0, marginBottom: 8 }}>Which three matter most?</legend><span className="hint">If only these got done, the day would still count. {tops.length} of 3 chosen.</span>
         {list.map((t) => <label key={t.id} className="ck"><input type="checkbox" checked={!!t.top} disabled={!t.top && tops.length >= 3} onChange={() => act(() => m.setTask(t.id, { top: t.top ? undefined : true }))} /><span className="grow">{t.title}</span>{t.est ? <span className="soft small">{duration(t.est)}</span> : null}</label>)}
         <div className="sub"><input aria-label="Add a task" placeholder="Add a task" value={draft} onChange={(e) => setDraft(e.target.value)} /><button type="button" className="btn" onClick={addDraft}>Add</button></div></fieldset>
       {mins > 0 && <p className="hint">{duration(mins)} planned{guess ? `, plus ${plural(guess, "task")} without an estimate` : ""}. {mins > room * 0.6 ? "That’s a full day. Things tend to take longer than planned; what could wait?" : "There’s breathing room for the unexpected."}</p>}
@@ -42,7 +42,7 @@ export function ReflectDialog({ date }: { date: string }) {
         });
         toast(f.next.trim() ? "Saved. Tomorrow’s first thing is on the board." : "Saved. Rest well.", { win: true });
       }}>
-      {done.length > 0 && <p><b>You finished:</b> {done.map((t) => t.title).join(", ")}.</p>}
+      {done.length > 0 && <p className="group"><b>You finished:</b> {done.map((t) => t.title).join(", ")}.</p>}
       <Pick name="mood" legend="How was the day?" options={MOODS.map((x, i) => [i + 1, x])} value={f.mood} onChange={(mood) => set({ ...f, mood })} />
       <Field label="What went well?"><textarea data-focus value={f.win} onChange={(x) => set({ ...f, win: x.target.value })} /></Field>
       <Field label="What would make tomorrow easier?"><textarea value={f.learn} onChange={(x) => set({ ...f, learn: x.target.value })} /></Field>
@@ -54,12 +54,12 @@ export function ReflectDialog({ date }: { date: string }) {
 
 export function CalendarDialog({ date }: { date: string }) {
   const [month, setMonth] = useState(date.slice(0, 7) + "-01"), T = today(), start = m.weekOf(month), next = add(month, 32).slice(0, 7) + "-01";
-  const cells = Array.from({ length: 42 }, (_, i) => add(start, i)).filter((_, i, l) => i < 35 || l[35] < next);
+  const cells = Array.from({ length: 42 }, (_, i) => add(start, i)).filter((_, i, l) => i < 35 || l[35] < next), slide = useSlide<HTMLDivElement>(month);
   const pick = (d: string) => { close(); goDate(d); };
   return (
     <Modal title={fmt(month, { month: "long", year: "numeric" })} footer={<button type="button" className="btn" onClick={() => pick(T)}>Go to today</button>}>
       <div className="row" style={{ justifyContent: "space-between" }}><IconButton n="left" label="Previous month" onClick={() => setMonth(add(month, -1).slice(0, 7) + "-01")} /><label className="f" style={{ flex: "0 1 190px" }}><span className="sr">Jump to date</span><input type="date" value={date} onChange={(e) => { if (/^[12]\d{3}-/.test(e.target.value)) setMonth(e.target.value.slice(0, 7) + "-01"); }} /></label><IconButton n="right" label="Next month" onClick={() => setMonth(next)} /></div>
-      <div className="month">{weekDays().map((d) => <span key={d} className="small soft">{dayName(d)}</span>)}{cells.map((d) => {
+      <div className="month" ref={slide}>{weekDays().map((d) => <span key={d} className="small soft">{dayName(d)}</span>)}{cells.map((d) => {
         if (d.slice(0, 7) !== month.slice(0, 7)) return <span key={d} />;
         const t = m.tally(d);
         return <button key={d} type="button" className={`${d === T ? "t0" : ""} ${d === date ? "sel" : ""} ${t.all ? "has" : ""} ${t.all && t.done === t.all ? "alld" : ""}`} aria-current={d === date ? "date" : undefined} aria-label={`${fmt(d, { weekday: "long", day: "numeric", month: "long" })}${t.all ? `, ${t.done} of ${t.all} done` : ""}`} onClick={() => pick(d)}>{+d.slice(8)}</button>;

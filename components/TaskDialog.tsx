@@ -65,6 +65,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
     ) : <>{t && <button type="button" className="btn warn left" onClick={del}>Delete</button>}<button type="button" className="btn" onClick={close}>Cancel</button><button className="btn go">{t ? "Save" : "Add task"}</button></>}>
       <input id="title" className="big" data-focus required maxLength={300} autoComplete="off" aria-label="Title" placeholder="What needs doing?" value={title} onChange={(e) => setTitle(e.target.value)} />
       {t?.series && <Pick name="scope" legend="Change" options={[["all", "This and later days"], ["one", "Just this day"]]} value={scope} onChange={setScope} />}
+      <div className="group">
       <div className="g2"><Field label="Date"><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field label="Repeat"><select disabled={oneDay} value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekly">Every week</option><option value="custom">Custom days</option></select></Field></div>
       {(repeat === "custom" || repeat === "weekly") && !oneDay && <Pick name="days" legend={repeat === "weekly" ? "On" : "On these days"} multi={repeat === "custom"} options={weekDays().map((d) => [d, dayName(d), dayName(d, "long")])} value={repeat === "weekly" ? days[0] : days} onChange={(d) => setDays(repeat === "weekly" ? [d] : days.includes(d) ? days.filter((x) => x !== d) : [...days, d])} />}
@@ -72,10 +73,12 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
       <div className="g2"><Field label="Time needed, minutes"><input type="number" min={0} max={1440} inputMode="numeric" value={est} onChange={(e) => setEst(e.target.value)} /></Field><Field label="Time block, starts at"><input type="time" value={at} onChange={(e) => setAt(e.target.value)} /></Field></div>
       <div className="pick" role="group" aria-label="Quick estimates">{[2, 15, 25, 45, 90].map((n) => <button key={n} type="button" className="btn" style={{ padding: "0 16px" }} onClick={() => setEst(String(n))}>{duration(n)}</button>)}</div>
       {+est === 2 && <p className="hint">Two minutes? Doing it now is quicker than tracking it.</p>}
+      </div><div className="group">
       <Pick name="pri" legend="Priority" options={[[0, "None"], [1, "Low"], [2, "Medium"], [3, "High"]]} value={pri} onChange={setPri} />
       <Pick name="status" legend="Status" options={[["todo", "To do"], ["doing", "In progress"], ["done", "Done"]]} value={status} onChange={setStatus} />
       <Toggle label="One of today’s Top 3" checked={top} onChange={setTop} />
-      <details open={detail || undefined}><summary>Steps, area, goal and notes</summary><div className="stack" style={{ paddingTop: 8 }}>
+      </div>
+      <details className="group" open={detail || undefined}><summary>Steps, area, goal and notes</summary><div className="stack" style={{ paddingTop: 8 }}>
         <fieldset className="f"><legend style={{ padding: 0, marginBottom: 8 }}>Steps</legend>
           {subs.map((s, i) => <div key={s.id} className="sub"><input type="checkbox" aria-label={`Done: ${s.t}`} checked={!!s.d} onChange={(e) => setSubs(subs.map((x) => (x.id === s.id ? { ...x, d: e.target.checked || undefined } : x)))} /><input aria-label={`Step ${i + 1}`} value={s.t} onChange={(e) => setSubs(subs.map((x) => (x.id === s.id ? { ...x, t: e.target.value } : x)))} /><IconButton n="x" label={`Remove step ${s.t}`} onClick={() => setSubs(subs.filter((x) => x.id !== s.id))} /></div>)}
           <div className="sub"><input id="newsub" aria-label="Add a step" placeholder="Add a step" value={sub} onChange={(e) => setSub(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSub(); } }} /><button type="button" className="ib" aria-label="Add step" onClick={addSub}><Icon n="plus" /></button></div></fieldset>

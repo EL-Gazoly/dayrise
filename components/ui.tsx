@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { AnimatePresence, motion, useAnimate, useIsPresent, useReducedMotion } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { getVersion, subscribe } from "@/lib/store";
 import { getSync, subscribeSync } from "@/lib/sync";
 import { close, getUI, subscribeUI, undoLast } from "@/lib/ui";
@@ -7,6 +8,21 @@ import { close, getUI, subscribeUI, undoLast } from "@/lib/ui";
 export const useStore = () => useSyncExternalStore(subscribe, getVersion, () => 0);
 export const useSync = () => useSyncExternalStore(subscribeSync, getSync, getSync);
 export const useUI = () => useSyncExternalStore(subscribeUI, getUI, getUI);
+
+export const SPRING = { type: "spring", duration: 0.4, bounce: 0.15 } as const;
+/** Slides an element in from the side the person moved towards whenever `at` changes. The first render stays still, and nothing remounts. */
+export function useSlide<E extends HTMLElement>(at: number | string) {
+  const [ref, animate] = useAnimate<E>(), was = useRef(at), still = useReducedMotion();
+  useLayoutEffect(() => {
+    if (was.current === at) return;
+    const from = at > was.current ? 24 : -24;
+    was.current = at;
+    if (!still) animate(ref.current, { x: [from, 0], opacity: [0, 1] }, { duration: 0.32, ease: [0.22, 1, 0.36, 1] });
+  }, [at, still, animate, ref]);
+  return ref;
+}
+/** The highlight behind the current tab. Tabs that share an `id` pass it between them. */
+export const Pill = ({ id }: { id: string }) => <motion.i className="tabpill" layoutId={id} transition={SPRING} aria-hidden="true" />;
 
 const PATHS = {
   sun: <><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5" /></>,
@@ -60,22 +76,29 @@ export const Toggle = ({ label, hint, checked, onChange }: { label: ReactNode; h
 export function Modal({ title, children, footer, onSubmit, dismissable = true, onClose = close }: {
   title: string; children: ReactNode; footer?: ReactNode; onSubmit?: () => void; dismissable?: boolean; onClose?: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useRef<HTMLDialogElement>(null), here = useIsPresent(), sheet = matchMedia("(max-width:699px)").matches;
+  // On the way out the dialog stops being modal at once, so focus and shortcuts are back before the animation ends.
   useEffect(() => {
-    const d = ref.current!, back = document.activeElement as HTMLElement | null;
+    const d = ref.current!;
+    if (!here) { d.setAttribute("open", ""); d.inert = true; return; }
+    const back = document.activeElement as HTMLElement | null;
     if (!d.open) d.showModal();
     d.querySelector<HTMLElement>("[data-focus]")?.focus();
     return () => { d.close(); if (back?.isConnected) back.focus({ preventScroll: true }); };
-  }, []);
-  return (
-    <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); if (dismissable) onClose(); }}>
+  }, [here]);
+  const away = sheet ? { y: "100%" } : { opacity: 0, y: 16, scale: 0.96 };
+  return (<>
+    <motion.div className="scrim" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
+    <motion.dialog ref={ref} initial={away} animate={sheet ? { y: 0 } : { opacity: 1, y: 0, scale: 1 }} exit={{ ...away, transition: { duration: 0.18, ease: "easeIn" } }} transition={SPRING} aria-label={title} onCancel={(e) => { e.preventDefault(); if (dismissable) onClose(); }}
+      // Chrome closes a dialog itself on a second Escape in a row, without a cancel we can stop.
+      onClose={(e) => { if (!here || e.currentTarget.open) return; if (dismissable) onClose(); else e.currentTarget.showModal(); }}>
       <form noValidate={false} onSubmit={(e) => { e.preventDefault(); onSubmit?.(); }}>
         <div className="dh"><h2>{title}</h2>{dismissable && <IconButton n="x" label="Close" onClick={onClose} />}</div>
         <div className="db">{children}</div>
         {footer && <div className="df">{footer}</div>}
       </form>
-    </dialog>
-  );
+    </motion.dialog>
+  </>);
 }
 
 export function Toasts() {
@@ -83,13 +106,13 @@ export function Toasts() {
   // A popover sits above open dialogs; reopening it moves it to the front.
   useEffect(() => {
     const el = ref.current;
-    if (!el?.showPopover) return;
+    if (!el?.showPopover || !toasts.length) return;
     if (el.matches(":popover-open")) el.hidePopover();
-    if (toasts.length) el.showPopover();
+    el.showPopover();
   }, [toasts, dialog]);
   return (
     <div id="toasts" ref={ref} popover="manual" role="status" aria-live="polite">
-      {toasts.map((t) => <div key={t.id} className={`toast ${t.win ? "win" : ""}`}><span style={{ paddingRight: 8 }}>{t.text}</span>{t.undo && <button type="button" onClick={undoLast}>Undo</button>}</div>)}
+      <AnimatePresence>{toasts.map((t) => <motion.div key={t.id} layout initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.16 } }} transition={SPRING} className={`toast ${t.win ? "win" : ""}`}><span style={{ paddingRight: 8 }}>{t.text}</span>{t.undo && <button type="button" onClick={undoLast}>Undo</button>}</motion.div>)}</AnimatePresence>
     </div>
   );
 }
