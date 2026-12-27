@@ -37,7 +37,7 @@ test("the grip drags at once and reorders", async ({ page }) => {
 
 test("no view scrolls sideways", async ({ page }) => {
   await start(page, { samples: true });
-  for (const width of [360, 412]) for (const r of ["today", "habits", "goals", "life-list", "review", "insights"]) {
+  for (const width of [320, 360, 412, 768]) for (const r of ["today", "habits", "goals", "life-list", "review", "insights"]) {
     await page.setViewportSize({ width, height: 780 }); await page.goto("/#" + r);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${r} at ${width}`).toBeLessThanOrEqual(width);
   }

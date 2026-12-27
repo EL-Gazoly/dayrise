@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { add, dayName, dow, fmt, today } from "@/lib/dates";
 import { freezeHabit, markHabit } from "@/lib/actions";
 import * as m from "@/lib/model";
@@ -10,8 +10,7 @@ import { Icon, PageHead, pct } from "./ui";
 
 /** GitHub-style year grid. `value` returns a colour token and a description. */
 function Heatmap({ label, value }: { label: string; value: (d: string) => [string, string] }) {
-  const ref = useRef<HTMLDivElement>(null), T = today(), S = 13, start = add(m.weekOf(T), -52 * 7);
-  useEffect(() => { if (ref.current) ref.current.scrollLeft = 9999; }, []);
+  const T = today(), S = 13, start = add(m.weekOf(T), -52 * 7);
   const cells = [], months = [];
   let month = "", lastX = -99;
   for (let i = 0; i < 371; i++) {
@@ -21,7 +20,7 @@ function Heatmap({ label, value }: { label: string; value: (d: string) => [strin
     const [c, tip] = value(d);
     cells.push(<rect key={d} x={x} y={18 + (i % 7) * S} width={11} height={11} rx={2.5} fill={`var(--${c})`} data-tip={`${fmt(d, { day: "numeric", month: "short" })}: ${tip}`} />);
   }
-  return <div className="scroll heatbox" ref={ref} tabIndex={0} role="group" aria-label={label}><svg className="heat" viewBox={`0 0 ${53 * S} ${18 + 7 * S}`} role="img" aria-label={label}>{months}{cells}</svg></div>;
+  return <div className="heatbox" tabIndex={0} role="group" aria-label={label}><svg className="heat" viewBox={`0 0 ${53 * S} ${18 + 7 * S}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={label}>{months}{cells}</svg></div>;
 }
 const Key = ({ c, children }: { c: string; children: string }) => <><i style={{ background: `var(--${c})` }} /><span style={{ marginRight: 10 }}>{children}</span></>;
 const WORD = { done: "done", min: "small version", freeze: "frozen" };
