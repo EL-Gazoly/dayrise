@@ -1,0 +1,44 @@
+import { expect, test, type Page } from "@playwright/test";
+import { box, card, quickAdd, start, titles } from "./helpers";
+
+/** Real touch input, through the browser's own scrolling and gesture handling. */
+async function finger(page: Page) {
+  const c = await page.context().newCDPSession(page), send = (type: string, p?: number[]) => c.send("Input.dispatchTouchEvent", { type: type as "touchStart", touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
+  let at = [0, 0];
+  return {
+    down: async (x: number, y: number) => { at = [x, y]; await send("touchStart", at); }, up: () => send("touchEnd"),
+    to: async (x: number, y: number) => { for (let i = 1; i <= 10; i++) { await send("touchMove", [at[0] + ((x - at[0]) * i) / 10, at[1] + ((y - at[1]) * i) / 10]); await page.waitForTimeout(12); } at = [x, y]; },
+  };
+}
+test.beforeEach(({ page }) => { page.on("pageerror", (e) => { throw e; }); });
+
+test("long press drags to the dock, a swipe scrolls instead", async ({ page }) => {
+  await page.goto("/"); await page.getByRole("button", { name: "Start empty" }).click(); await quickAdd(page, "Alpha", "Bravo", "Charlie");
+  await page.locator("h1").click();
+  const f = await finger(page); let b = await box(card(page, "Bravo"));
+  await f.down(b.x + 100, b.y + 24); await page.waitForTimeout(350);
+  await expect(page.locator(".ghost")).toHaveCount(1); await expect(page.locator("#dock")).toBeVisible();
+  const d = (await page.locator('#dock [data-drop="doing"]').boundingBox())!;
+  await f.to(d.x + d.width / 2, d.y + d.height / 2); await f.up();
+  await expect.poll(() => titles(page, "doing")).toEqual(["Bravo"]);
+  b = await box(card(page, "Alpha")); const y = await page.evaluate(() => scrollY);
+  await f.down(b.x + 100, b.y + 24); await f.to(b.x + 100, b.y - 150); await f.up(); await page.waitForTimeout(200);
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(y);
+  expect(await titles(page, "todo")).toEqual(["Alpha", "Charlie"]);
+});
+
+test("the grip drags at once and reorders", async ({ page }) => {
+  await page.goto("/"); await page.getByRole("button", { name: "Start empty" }).click(); await quickAdd(page, "Alpha", "Bravo", "Charlie");
+  await page.locator("h1").click(); 
+  const f = await finger(page), g = await box(card(page, "Charlie").locator(".grip")), a = (await card(page, "Alpha").boundingBox())!;
+  await f.down(g.x + g.width / 2, g.y + g.height / 2); await f.to(a.x + a.width / 2, a.y + 6); await f.up();
+  await expect.poll(() => titles(page, "todo")).toEqual(["Charlie", "Alpha", "Bravo"]);
+});
+
+test("no view scrolls sideways", async ({ page }) => {
+  await start(page, { samples: true });
+  for (const width of [360, 412]) for (const r of ["today", "habits", "goals", "life-list", "review", "insights"]) {
+    await page.setViewportSize({ width, height: 780 }); await page.goto("/#" + r);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${r} at ${width}`).toBeLessThanOrEqual(width);
+  }
+});
