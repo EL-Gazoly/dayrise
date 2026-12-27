@@ -1,0 +1,55 @@
+"use client";
+import { useEffect } from "react";
+import { fromHM, nowMin, today } from "@/lib/dates";
+import { notify } from "@/lib/focus";
+import { dayOf, tasksOn } from "@/lib/model";
+import { settings } from "@/lib/store";
+import { plural } from "./ui";
+
+interface InstallEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
+type Install = { state: "manual" | "ready" | "installed"; ios: boolean };
+let event: InstallEvent | null = null, inst: Install = { state: "manual", ios: false };
+const listeners = new Set<() => void>();
+const setInst = (p: Partial<Install>) => { inst = { ...inst, ...p }; listeners.forEach((f) => f()); };
+export const getInstall = () => inst;
+export const subscribeInstall = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+export async function install() {
+  await event?.prompt();
+  if ((await event?.userChoice)?.outcome === "accepted") setInst({ state: "installed" });
+}
+
+const SEEN = "dayrise-reminded";
+/** Fires each reminder once a day, within ten minutes of its time. */
+function remind() {
+  const c = settings();
+  if (!c.remind) return;
+  const T = today(), now = nowMin();
+  let seen: string[] = [];
+  try { const s = JSON.parse(localStorage.getItem(SEEN) ?? "{}"); if (s.day === T) seen = s.ids; } catch { /* start over */ }
+  const fire = (id: string, at: number | undefined, title: string, body: string) => {
+    if (at === undefined || now < at || now > at + 10 || seen.includes(id)) return;
+    seen.push(id); void notify(title, body);
+  };
+  const before = seen.length, tasks = tasksOn(T), left = tasks.filter((t) => t.status !== "done");
+  if (!dayOf(T).plan) fire("am", fromHM(c.morning), "Plan the day", left.length ? `${plural(left.length, "task")} waiting. Which three matter most?` : "What would make today a good day?");
+  if (!dayOf(T).eve) fire("pm", fromHM(c.evening), "Evening reflection", tasks.length > left.length ? `You finished ${plural(tasks.length - left.length, "task")} today.` : "Two minutes to close the day.");
+  for (const t of left) fire(`${t.id}@${t.at}`, t.at, t.title, "Your time block starts now.");
+  if (seen.length > before) try { localStorage.setItem(SEEN, JSON.stringify({ day: T, ids: seen })); } catch { /* blocked */ }
+}
+
+export function usePWA(ready: boolean) {
+  useEffect(() => {
+    const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone;
+    setInst({ ios: /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), ...(standalone ? { state: "installed" } : {}) });
+    const before = (e: Event) => { e.preventDefault(); event = e as InstallEvent; setInst({ state: "ready" }); }, done = () => setInst({ state: "installed" });
+    addEventListener("beforeinstallprompt", before); addEventListener("appinstalled", done);
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js").catch(() => {});
+    return () => { removeEventListener("beforeinstallprompt", before); removeEventListener("appinstalled", done); };
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    remind();
+    const i = setInterval(remind, 20000);
+    return () => clearInterval(i);
+  }, [ready]);
+}
