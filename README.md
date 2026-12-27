@@ -23,8 +23,24 @@ Without the settings below, the app runs from the browser alone and Settings say
    | `DATABASE_URL` | The pooled connection string from Neon |
    | `APP_PASSCODE` | What you'll type to unlock the app, at least 8 characters. Use several random words. |
    | `SESSION_SECRET` | The output of `openssl rand -base64 32` |
+   | `NEON_AUTH_BASE_URL` | Optional. Neon Auth URL, for Google sign-in |
+   | `NEON_AUTH_COOKIE_SECRET` | Optional. `openssl rand -base64 32`, required with `NEON_AUTH_BASE_URL` |
 
 3. Deploy with `npx vercel --prod`. If you deployed before adding the variables, deploy again, because they only apply to new deployments.
+
+### Google sign-in (Neon Auth)
+
+Google always returns to Neon Auth (`{NEON_AUTH_BASE_URL}/callback/google`), not to this app. Dayrise starts that flow with a top-level POST to Neon Auth so Safari on iPhone can store the OAuth state cookie on the Neon host. A same-origin `fetch` to `/api/auth/sign-in/social` stores that cookie on the app instead, and iPhone then shows `{"message":"State integrity check failed"}` on `*.neon.tech`.
+
+In the **Neon** console, add every URL people use to open Dayrise (production and previews) as a trusted origin / allowed domain for Auth. Do not point Google’s redirect URI at the app.
+
+In the **Google Cloud** OAuth client, the authorized redirect URI must be exactly:
+
+```
+{NEON_AUTH_BASE_URL}/callback/google
+```
+
+for example `https://ep-xxxx.neonauth.us-east-1.aws.neon.tech/neondb/auth/callback/google`. Adding the Dayrise origin as a Google redirect URI will not work with Neon’s shared Google keys. If you use your own Google client ID in Neon, that same Neon callback URL is still the one Google must allow.
 4. Open the site first on the device that already has your planner, unlock it, and check that Settings, Sync says "Up to date". Then unlock the others.
 
 Never give these names a `NEXT_PUBLIC_` prefix: that would put them in the browser.

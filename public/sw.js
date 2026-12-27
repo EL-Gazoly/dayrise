@@ -1,6 +1,6 @@
 /* Offline support. The page is fetched from the network first and falls back to the saved copy;
    hashed build files never change, so they are served from the cache. */
-const CACHE = "dayrise-v3";
+const CACHE = "dayrise-v4";
 const EXTRAS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
 /* Saves the page together with every build file it references, so the first visit is enough to go offline. */
@@ -35,13 +35,15 @@ self.addEventListener("fetch", (e) => {
   const { request } = e, url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin) return;
   if (request.mode === "navigate") {
+    const authNav = url.pathname.startsWith("/api/auth") || url.searchParams.has("neon_auth_session_verifier");
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       try {
         const res = await Promise.race([fetch(request), new Promise((_, no) => setTimeout(no, 4000, new Error("slow")))]);
-        if (res.ok && url.pathname === "/" && !res.redirected) e.waitUntil(savePage(cache, res.clone()).catch(() => {}));
+        if (res.ok && url.pathname === "/" && !res.redirected && !authNav) e.waitUntil(savePage(cache, res.clone()).catch(() => {}));
         return res;
       } catch {
+        if (authNav) return fetch(request);
         return (await cache.match("/")) || Response.error();
       }
     })());

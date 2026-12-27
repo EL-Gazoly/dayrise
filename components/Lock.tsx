@@ -25,19 +25,17 @@ export default function Lock() {
       {phase === "unreachable" ? (
         <div className="gate"><h1>Can’t open your planner yet</h1>{tables || <p>This device needs a connection the first time. After that it works offline.</p>}<button type="button" className="btn go" onClick={() => void openApp()}>Try again</button></div>
       ) : (
-        <form className="gate" onSubmit={async (e) => { e.preventDefault(); if (!code || busy) return; setBusy(true); const r = await unlock(code); setBusy(false); setError(r); if (r === "wrong") setCode(""); }}>
+        <div className="gate">
           <h1 className="row"><img src="/icon.svg" alt="" width={48} height={48} />Dayrise</h1>
-          {google && <button type="button" className="btn go" disabled={busy} onClick={async () => {
-            setBusy(true); setError("ok");
-            try { await authClient.signIn.social({ provider: "google", callbackURL: window.location.origin }); }
-            catch { setBusy(false); setError("google"); }
-          }}>Continue with Google</button>}
+          {google && <form action="/api/auth/google" method="get"><button type="submit" className="btn go" disabled={busy}>Continue with Google</button></form>}
           {google && <p className="soft" style={{ textAlign: "center" }}>or use the passcode</p>}
-          <input className="sr" type="text" name="username" autoComplete="username" value="dayrise" readOnly tabIndex={-1} aria-hidden="true" />
-          <label className="f">Passcode<input type="password" autoComplete="current-password" autoFocus={!google} required maxLength={200} value={code} onChange={(e) => setCode(e.target.value)} aria-describedby="gate-error" aria-invalid={error !== "ok"} /></label>
-          <div id="gate-error" role="alert">{tables || (error !== "ok" && <p>{MESSAGE[error]}</p>)}</div>
-          <button className="btn go" disabled={busy}>{busy ? "Unlocking…" : "Unlock"}</button>
-        </form>
+          <form onSubmit={async (e) => { e.preventDefault(); if (!code || busy) return; setBusy(true); const r = await unlock(code); setBusy(false); setError(r); if (r === "wrong") setCode(""); }}>
+            <input className="sr" type="text" name="username" autoComplete="username" value="dayrise" readOnly tabIndex={-1} aria-hidden="true" />
+            <label className="f">Passcode<input type="password" autoComplete="current-password" autoFocus={!google} required maxLength={200} value={code} onChange={(e) => setCode(e.target.value)} aria-describedby="gate-error" aria-invalid={error !== "ok"} /></label>
+            <div id="gate-error" role="alert">{tables || (error !== "ok" && <p>{MESSAGE[error]}</p>)}</div>
+            <button className="btn go" disabled={busy}>{busy ? "Unlocking…" : "Unlock"}</button>
+          </form>
+        </div>
       )}
     </main>
   );

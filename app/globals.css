@@ -337,5 +337,6 @@ kbd{font:800 14px var(--body);background:var(--well);border:1px solid var(--line
 .tray{grid-column:1/-1}.tray .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));min-height:48px}.pagehead+.wrap>.bar{margin-bottom:24px}
 .boot{display:grid;place-items:center;padding:24px;font-weight:600}
 .gate{width:min(400px,100%);background:var(--panel);border-radius:36px;padding:28px;display:grid;gap:16px}
+.gate form{display:grid;gap:16px}
 .gate h1{font-size:32px}.gate [role=alert]{color:var(--coral);min-height:24px}
 
