@@ -1,0 +1,297 @@
+import { add, between, dow, today, weekStartOf, type DateKey } from "./dates";
+import { all, get, memo, put, raw, remove, settings, uid } from "./store";
+import type { Content, Day, Goal, Habit, Mark, Milestone, Rule, RuleInput, Series, Status, Task, TaskRec } from "./types";
+
+const CONTENT = ["title", "notes", "pri", "est", "area", "tag", "subs", "urgent", "imp", "at", "goal", "ms", "ord"] as const;
+const EDITABLE = CONTENT.filter((f) => f !== "ord");
+const content = (o: Partial<Content>) =>
+  Object.fromEntries(CONTENT.filter((f) => o[f] !== undefined).map((f) => [f, o[f]])) as unknown as Content;
+
+/* ---------- boards: one-off tasks plus repeats expanded on read ---------- */
+/** One fixed id per repeat and date, so a repeat can never appear twice on a day. */
+export const occId = (series: string, date: DateKey) => `o_${series}_${date}`;
+const parseOcc = (id: string) => {
+  const m = /^o_(.+)_(\d{4}-\d\d-\d\d)$/.exec(id);
+  return m ? { series: m[1], date: m[2] } : null;
+};
+export function ruleAt(s: Series, date: DateKey) {
+  let r: Rule | undefined;
+  for (const x of s.rules) if (x.from <= date && (!r || x.from >= r.from)) r = x;
+  return r;
+}
+export function occurs(s: Series, date: DateKey) {
+  if (s.end !== undefined && date > s.end) return false;
+  const r = ruleAt(s, date);
+  if (!r) return false;
+  const d = dow(date);
+  return r.type === "daily" || (r.type === "weekdays" ? d > 0 && d < 6 : (r.days ?? []).includes(d));
+}
+function hydrate(r: TaskRec): Task {
+  const s = r.series ? get("series", r.series) : undefined;
+  const t = { title: "Untitled", ...(s ? content(s) : {}), ...r, ...(s ? { repeat: ruleAt(s, r.date) } : {}) } as Task;
+  if (t.at !== undefined && t.at < 0) delete t.at; // "no time on this day" for a repeat that normally has one
+  return t;
+}
+const byDate = () => memo("byDate", () => {
+  const m: Record<DateKey, TaskRec[]> = {};
+  for (const r of all("task")) (m[r.date] ||= []).push(r);
+  return m;
+});
+export function tasksOn(date: DateKey): Task[] {
+  return memo("on:" + date, () => {
+    const out = (byDate()[date] ?? []).map(hydrate);
+    for (const s of all("series")) {
+      if (!occurs(s, date)) continue;
+      const id = occId(s.id, date), stored = raw(id);
+      if (stored && !stored.void) continue; // already listed, moved to another day, or deleted for this day
+      out.push({ id, k: "task", series: s.id, date, status: "todo", ...content(s), repeat: ruleAt(s, date) });
+    }
+    return out.sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0) || (a.id < b.id ? -1 : 1));
+  });
+}
+export function taskById(id: string): Task | undefined {
+  const r = get("task", id);
+  if (r) return hydrate(r);
+  const o = parseOcc(id);
+  return o ? tasksOn(o.date).find((t) => t.id === id) : undefined;
+}
+export function setTask(id: string, patch: Partial<TaskRec>) {
+  if (get("task", id)) { put("task", id, patch); return; }
+  const o = parseOcc(id);
+  if (o) put("task", id, { series: o.series, date: o.date, status: "todo", ...patch });
+}
+export function setStatus(id: string, status: Status) {
+  const t = taskById(id);
+  if (t) setTask(id, { status, doneAt: status === "done" ? (t.doneAt ?? Date.now()) : undefined });
+}
+export function deleteForDay(t: Task) {
+  if (!get("task", t.id)) setTask(t.id, {});
+  remove(t.id);
+}
+export const newOrd = () => Date.now() / 1000;
+export function tally(date: DateKey) {
+  const t = tasksOn(date);
+  return { done: t.filter((x) => x.status === "done").length, all: t.length };
+}
+/** Places a task before `beforeId` (or last) among `siblings`, which must be sorted. */
+export function reorder(id: string, siblings: Task[], beforeId?: string) {
+  const l = siblings.filter((t) => t.id !== id);
+  const at = beforeId ? l.findIndex((t) => t.id === beforeId) : l.length;
+  const i = at < 0 ? l.length : at;
+  const lo = l[i - 1]?.ord ?? (l[i]?.ord ?? newOrd()) - 2, hi = l[i]?.ord ?? lo + 2;
+  if (hi - lo > 1e-6) { setTask(id, { ord: (lo + hi) / 2 }); return; }
+  const base = l[0]?.ord ?? newOrd();
+  [...l.slice(0, i).map((t) => t.id), id, ...l.slice(i).map((t) => t.id)].forEach((x, n) => setTask(x, { ord: base + n }));
+}
+
+/** Unfinished tasks from the last two weeks. A repeat that shows up today anyway stays behind. */
+export function leftovers(): Task[] {
+  return memo("left", () => {
+    const T = today(), seen = new Set<string>(), out: Task[] = [];
+    for (let i = 1; i <= 14; i++) {
+      for (const t of tasksOn(add(T, -i))) {
+        if (t.series) {
+          if (seen.has(t.series)) continue;
+          seen.add(t.series);
+        }
+        if (t.status === "done") continue;
+        if (t.series) {
+          const s = get("series", t.series);
+          if (s && occurs(s, T)) continue;
+          if (s?.end !== undefined && s.end < T && !get("task", t.id)) continue;
+          if ((byDate()[T] ?? []).some((x) => x.series === t.series)) continue;
+        }
+        out.push(t);
+      }
+    }
+    return out;
+  });
+}
+export const rollOver = (list: Task[]) =>
+  list.forEach((t) => setTask(t.id, { date: today(), rolled: (t.rolled ?? 0) + 1, top: undefined, ...(t.series ? {} : { at: undefined }) }));
+
+export type NewTask = Content & { rule?: RuleInput; status?: Status; top?: boolean };
+export function createTask(date: DateKey, o: NewTask): string {
+  const { rule, status = "todo", top, ...c } = o;
+  if (!rule) {
+    const id = uid();
+    put("task", id, { date, status, ord: newOrd(), top: top || undefined, ...c, doneAt: status === "done" ? Date.now() : undefined });
+    return id;
+  }
+  const sid = uid();
+  put("series", sid, { ord: newOrd(), ...c, rules: [{ from: date, ...rule }] });
+  const id = occId(sid, date);
+  if (taskById(id)) {
+    if (top) setTask(id, { top: true });
+    if (status !== "todo") setStatus(id, status);
+  }
+  return id;
+}
+/** Edits this and later repeats. Earlier days keep the schedule they had. */
+export function editSeries(t: Task, c: Content, rule?: RuleInput) {
+  const s = get("series", t.series);
+  if (!s) return;
+  const blank = Object.fromEntries(EDITABLE.map((f) => [f, undefined]));
+  const later = () => all("task").filter((x) => x.series === s.id && x.date > t.date);
+  if (!rule) { // stop repeating; keep this day's copy as a normal entry
+    setTask(t.id, { ...blank, ...c });
+    put("series", s.id, { end: add(t.date, -1) });
+    later().filter((x) => x.status !== "done").forEach((x) => remove(x.id));
+    return;
+  }
+  const now = ruleAt(s, t.date);
+  const same = now && now.type === rule.type && String(now.days ?? "") === String(rule.days ?? "");
+  put("series", s.id, {
+    ...blank, ...content({ ...c, ord: undefined }), subs: c.subs?.map(({ id, t }) => ({ id, t })),
+    ...(same ? {} : { rules: [...s.rules.filter((r) => r.from < t.date), { from: t.date, ...rule }] }),
+  });
+  const ticked = c.subs?.some((x) => x.d);
+  if (get("task", t.id) || ticked) setTask(t.id, { ...blank, subs: ticked ? c.subs : undefined });
+  if (!same) {
+    const next = get("series", s.id)!;
+    later().filter((x) => x.status === "todo" && !occurs(next, x.date)).forEach((x) => remove(x.id));
+  }
+}
+export function stopSeries(t: Task) {
+  if (!t.series) return;
+  put("series", t.series, { end: add(t.date, -1) });
+  all("task").filter((x) => x.series === t.series && x.date >= t.date && (x.status !== "done" || x.id === t.id)).forEach((x) => remove(x.id));
+}
+
+/* ---------- days and habits ---------- */
+export const dayOf = (d: DateKey): Partial<Day> => get("day", "d_" + d) ?? {};
+export const setDay = (d: DateKey, patch: Partial<Day>) => put("day", "d_" + d, { date: d, ...patch });
+/** habit → date → mark */
+const marks = () => memo("marks", () => {
+  const out: Record<string, Record<DateKey, Mark>> = {};
+  for (const r of all("day")) for (const h in r.h) (out[h] ||= {})[r.date] = r.h[h];
+  for (const r of all("mark")) { const m = (out[r.habit] ||= {}); if (r.v) m[r.date] = r.v; else delete m[r.date]; }
+  return out;
+});
+const marksOf = (habit: string) => marks()[habit] ?? {};
+export const markOf = (habit: string, d: DateKey): Mark | undefined => marksOf(habit)[d];
+export const isHit = (m?: Mark) => m === "done" || m === "min";
+export const due = (b: Habit, d: DateKey) => d >= b.start && (b.end === undefined || d <= b.end) && b.days.includes(dow(d));
+export const activeHabits = () => all("habit").filter((b) => !b.end).sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0));
+export const setMark = (habit: string, date: DateKey, v?: Mark) => put("mark", `k_${habit}_${date}`, { habit, date, v });
+/** One missed day keeps the streak ("never miss twice"); two in a row end it. A freeze is neutral. */
+export function streak(b: Habit) {
+  return memo("st:" + b.id, () => {
+    const T = today();
+    let from = b.start, run = 0, best = 0, miss = 0;
+    for (const d in marksOf(b.id)) if (d < from) from = d;
+    if (between(from, T) > 4000) from = add(T, -4000);
+    for (let d = from; d <= T; d = add(d, 1)) {
+      const m = markOf(b.id, d);
+      if (isHit(m)) { run++; miss = 0; best = Math.max(best, run); }
+      else if (m === "freeze" || d === T || !due(b, d)) continue;
+      else if (++miss >= 2) run = 0;
+    }
+    return { run, best, grace: miss === 1 && run > 0 };
+  });
+}
+export function rate(b: Habit, from: DateKey, to: DateKey) {
+  return memo(`rt:${b.id}:${from}:${to}`, () => {
+    let done = 0, total = 0;
+    const T = today();
+    for (let d = from; d <= to && d <= T; d = add(d, 1)) {
+      const m = markOf(b.id, d);
+      if (m === "freeze") continue;
+      if (isHit(m)) done++;
+      if (isHit(m) || (due(b, d) && d !== T)) total++;
+    }
+    return { done, total, r: total ? done / total : null };
+  });
+}
+export const FREEZES_PER_MONTH = 2;
+export const freezesLeft = (habit: string, d: DateKey) =>
+  Math.max(0, FREEZES_PER_MONTH - Object.entries(marksOf(habit)).filter(([x, v]) => v === "freeze" && x.slice(0, 7) === d.slice(0, 7)).length);
+
+/* ---------- goals: progress is derived, never stored ---------- */
+export const linksOf = (field: "goal" | "ms", id: string) => memo(`lk:${field}:${id}`, () => ({
+  tasks: all("task").filter((t) => !t.series && t[field] === id).map(hydrate),
+  repeats: all("series").filter((s) => s[field] === id),
+  habits: field === "goal" ? all("habit").filter((b) => b.goal === id) : [],
+}));
+export const milestonesOf = (goal: string) => all("ms").filter((m) => m.goal === goal).sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0));
+const clamp = (n: number) => Math.min(1, Math.max(0, n));
+const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+const share = (l: { status: Status }[]) => l.filter((t) => t.status === "done").length / l.length;
+export function milestoneProgress(m: Milestone) {
+  if (m.done) return 1;
+  if (m.target && m.target > 0) return clamp((m.current ?? 0) / m.target);
+  const { tasks } = linksOf("ms", m.id);
+  return tasks.length ? share(tasks) : 0;
+}
+/** Routines count toward the deadline, or 66 repetitions without one (the median in Lally et al., 2010). */
+function routine(g: Goal, done: number, isDue: (d: DateKey) => boolean, start: DateKey) {
+  const from = start > g.start ? start : g.start;
+  let need = 66;
+  if (g.deadline && g.deadline > from) {
+    need = 0;
+    for (let i = 0, n = Math.min(between(from, g.deadline), 3000); i <= n; i++) if (isDue(add(from, i))) need++;
+  }
+  return need ? clamp(done / need) : 0;
+}
+export function goalProgress(g: Goal) {
+  return memo("gp:" + g.id, () => {
+    const parts: [string, number][] = [], l = linksOf("goal", g.id), ms = milestonesOf(g.id), from = g.from ?? 0;
+    if (g.target !== undefined && g.target !== from) parts.push(["measure", clamp(((g.current ?? from) - from) / (g.target - from))]);
+    if (ms.length) parts.push([g.format === "okr" ? "key results" : "milestones", mean(ms.map(milestoneProgress))]);
+    const direct = l.tasks.filter((t) => !get("ms", t.ms));
+    if (direct.length) parts.push(["tasks", share(direct)]);
+    const routines = [
+      ...l.habits.map((b) => routine(g, Object.entries(marksOf(b.id)).filter(([d, v]) => d >= g.start && isHit(v)).length, (d) => due(b, d), b.start)),
+      ...l.repeats.map((s) => routine(g, all("task").filter((t) => t.series === s.id && t.date >= g.start && t.status === "done").length, (d) => occurs(s, d), s.rules[0].from)),
+    ];
+    if (routines.length) parts.push(["routines", mean(routines)]);
+    return { p: g.done ? 1 : parts.length ? mean(parts.map((x) => x[1])) : 0, parts };
+  });
+}
+export const AREA_COLORS = ["#2a78d6", "#eb6834", "#12915f", "#d99a00", "#c2459b", "#7a5bd0", "#d23c3c", "#0f96a8"];
+export const areas = () => [...all("area")].sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0));
+
+/* ---------- weeks ---------- */
+export const weekOf = (d: DateKey) => weekStartOf(d, settings().weekStart);
+export const reviewOf = (week: DateKey) => get("review", "w_" + week);
+/** A review is offered on the last day of a week and the first two days after it. */
+export function dueReview(): DateKey | null {
+  const T = today(), W = weekOf(T), i = between(W, T), since = settings().since;
+  const w = i === 6 ? W : i <= 1 ? add(W, -7) : null;
+  return w && since && since <= add(w, 4) && !reviewOf(w)?.done ? w : null;
+}
+export const focusMinutes = (d: DateKey) => Object.values(dayOf(d).focus ?? {}).reduce((a, b) => a + b, 0);
+export function weekFacts(w: DateKey) {
+  const f = { done: 0, all: 0, focus: 0, habits: 0, habitsDue: 0 };
+  for (let i = 0; i < 7 && add(w, i) <= today(); i++) {
+    const t = tally(add(w, i));
+    f.done += t.done; f.all += t.all; f.focus += focusMinutes(add(w, i));
+  }
+  for (const b of all("habit")) { const r = rate(b, w, add(w, 6)); f.habits += r.done; f.habitsDue += r.total; }
+  return f;
+}
+
+/** "Call Sam 15m @14:30 !! #home every weekday" */
+export function parseQuick(text: string): NewTask {
+  const o: NewTask = { title: "" };
+  let s = text;
+  const cut = (re: RegExp, f: (m: string[]) => boolean | void) => { s = s.replace(re, (...m) => (f(m as string[]) === false ? m[0] : " ")); };
+  cut(/(^|\s)every\s+(day|weekday|sun(?:day)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?)\s*$/i, (m) => {
+    const w = m[2].toLowerCase();
+    o.rule = w === "day" ? { type: "daily" } : w === "weekday" ? { type: "weekdays" } : { type: "weekly", days: [["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(w.slice(0, 3))] };
+  });
+  cut(/(^|\s)#([\p{L}\p{N}_-]+)/u, (m) => {
+    const a = areas().find((x) => x.name.toLowerCase() === m[2].toLowerCase());
+    if (a) o.area = a.id; else o.tag = m[2];
+  });
+  cut(/(^|\s)@(\d{1,2})(?::(\d\d))?(am|pm)?(?=\s|$)/i, (m) => {
+    let H = +m[2]; const M = +(m[3] ?? 0);
+    if (m[4]) H = (H % 12) + (/pm/i.test(m[4]) ? 12 : 0);
+    if (H > 23 || M > 59) return false;
+    o.at = H * 60 + M;
+  });
+  cut(/(^|\s)(\d+(?:\.\d+)?)\s?(m|mins?|h|hrs?)(?=\s|$)/i, (m) => { o.est = Math.min(1440, Math.round(+m[2] * (/^h/i.test(m[3]) ? 60 : 1))); });
+  cut(/(^|\s)(!{1,3})(?=\s|$)/, (m) => { o.pri = m[2].length; });
+  o.title = s.replace(/\s+/g, " ").trim() || text.trim();
+  return o;
+}
