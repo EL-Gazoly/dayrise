@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { add, dayName, dow, duration, fmt, today } from "@/lib/dates";
+import { shortText } from "@/lib/links";
 import * as m from "@/lib/model";
 import { all } from "@/lib/store";
 import { open } from "@/lib/ui";
@@ -22,7 +23,7 @@ function WhatIDid({ week, nav }: { week: string; nav: ReactNode }) {
             <span className="num"><b>{plural(g.done, "task")}</b> <span className="soft small">{g.minutes ? duration(g.minutes) : "no time"}</span></span>
           </button>
           {isOpen && <ul className="didlist">{g.items.map((x) => <li key={x.date + x.id}>
-            <span className="soft small">{fmt(x.date, { weekday: "short" })}</span><span>{x.title}{!x.done && <span className="soft small"> · worked on</span>}</span><span className="num soft small">{x.minutes ? duration(x.minutes) : ""}</span></li>)}</ul>}
+            <span className="soft small">{fmt(x.date, { weekday: "short" })}</span><span>{shortText(x.title)}{!x.done && <span className="soft small"> · worked on</span>}</span><span className="num soft small">{x.minutes ? duration(x.minutes) : ""}</span></li>)}</ul>}
         </li>
       ); })}</ul>
     </section>

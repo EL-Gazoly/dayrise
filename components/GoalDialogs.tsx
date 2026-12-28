@@ -1,7 +1,8 @@
 "use client";
 import { About } from "./About";
 import { useState } from "react";
-import { add, dayName, today, validDate } from "@/lib/dates";
+import { add, dayName, fromHM, toHM, today, validDate } from "@/lib/dates";
+import { remindOn } from "@/lib/push";
 import * as m from "@/lib/model";
 import { all, get, put, remove, uid } from "@/lib/store";
 import { act, close, toast } from "@/lib/ui";
@@ -14,12 +15,13 @@ const str = (n?: number) => (n === undefined ? "" : String(n));
 const Foot = ({ onDelete, save }: { onDelete?: () => void; save: string }) => <>{onDelete && <button type="button" className="btn warn left" onClick={onDelete}>Delete</button>}<button type="button" className="btn" onClick={close}>Cancel</button><button className="btn go">{save}</button></>;
 
 export function HabitDialog({ id, goal: preset }: { id?: string; goal?: string }) {
-  const b = get("habit", id), [f, set] = useState({ name: b?.name ?? "", cue: b?.cue ?? "", min: b?.min ?? "", if: b?.if ?? "", then: b?.then ?? "", days: b?.days ?? [0, 1, 2, 3, 4, 5, 6], goal: b?.goal ?? preset ?? "" });
+  const b = get("habit", id), [f, set] = useState({ name: b?.name ?? "", cue: b?.cue ?? "", min: b?.min ?? "", if: b?.if ?? "", then: b?.then ?? "", days: b?.days ?? [0, 1, 2, 3, 4, 5, 6], goal: b?.goal ?? preset ?? "", bell: toHM(b?.bell) });
   const up = (p: Partial<typeof f>) => set({ ...f, ...p }), others = m.activeHabits().filter((x) => x.id !== id), goals = all("goal").filter((g) => !g.done || g.id === f.goal);
   const save = () => {
     if (!f.name.trim()) return;
     if (!f.days.length) return toast("Pick at least one day.");
-    const c = { name: f.name.trim(), cue: f.cue.trim() || undefined, min: f.min.trim() || undefined, if: f.if.trim() || undefined, then: f.then.trim() || undefined, days: f.days, goal: f.goal || undefined };
+    const c = { name: f.name.trim(), cue: f.cue.trim() || undefined, min: f.min.trim() || undefined, if: f.if.trim() || undefined, then: f.then.trim() || undefined, days: f.days, goal: f.goal || undefined, bell: fromHM(f.bell) };
+    if (f.bell && fromHM(f.bell) !== b?.bell && !remindOn()) setTimeout(() => toast("Turn on “Notify me” in Settings to get this reminder."), 0);
     close(); act(() => put("habit", b?.id ?? uid(), b ? c : { ...c, start: today(), ord: m.newOrd() }), b ? "Saved" : "Habit added. It’s on today’s board.");
   };
   return (
@@ -33,6 +35,7 @@ export function HabitDialog({ id, goal: preset }: { id?: string; goal?: string }
       <fieldset className="f group"><legend style={{ padding: 0, marginBottom: 8 }}>Plan for the obstacle</legend><span className="hint">Deciding ahead what you’ll do makes it far more likely you’ll follow through.</span><div className="g2"><Field label="If"><input autoComplete="off" maxLength={200} placeholder="I’m too tired" value={f.if} onChange={(e) => up({ if: e.target.value })} /></Field><Field label="Then I will"><input autoComplete="off" maxLength={200} placeholder="read in bed" value={f.then} onChange={(e) => up({ then: e.target.value })} /></Field></div></fieldset>
       <About k="ifthen" text />
       <Pick name="hdays" legend="On these days" multi options={weekDays().map((d) => [d, dayName(d), dayName(d, "long")])} value={f.days} onChange={(d) => up({ days: f.days.includes(d) ? f.days.filter((x) => x !== d) : [...f.days, d].sort() })} />
+      <Field label="Remind me" hint="On its days, until you tick it."><When none="No reminder" type="time" value={f.bell} onChange={(e) => up({ bell: e.target.value })} /></Field>
       {goals.length > 0 && <Field label="Supports goal"><select value={f.goal} onChange={(e) => up({ goal: e.target.value })}><option value="">None</option>{goals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}</select></Field>}
     </Modal>
   );

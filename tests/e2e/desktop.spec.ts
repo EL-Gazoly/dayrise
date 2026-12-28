@@ -277,3 +277,16 @@ test("deleting the profile the board is filtered to brings everything back", asy
   await page.getByRole("button", { name: "Delete Work" }).click(); await page.getByRole("button", { name: "Close" }).last().click();
   await expect(card(page, "three")).toBeVisible(); await expect(card(page, "two")).toBeVisible();
 });
+
+test("a repeat can be stopped after today’s reminder has passed", async ({ page }) => {
+  await start(page); await quickAdd(page, "Walk every day");
+  await card(page, "Walk").locator(".t").click();
+  await page.getByLabel("Remind me").fill("00:00"); await page.getByRole("button", { name: "Save" }).click();
+  await card(page, "Walk").locator(".t").click();
+  await page.getByLabel("Repeat").selectOption("none");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await card(page, "Walk").locator(".t").click();
+  await expect(page.getByLabel("Repeat")).toHaveValue("none");
+  await expect(page.getByLabel("Remind me")).toHaveValue("");
+});

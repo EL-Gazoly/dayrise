@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { add, dayName, duration, fmt, today } from "@/lib/dates";
 import { changeStatus } from "@/lib/actions";
 import * as focus from "@/lib/focus";
+import { shortText } from "@/lib/links";
 import * as m from "@/lib/model";
 import { all, get, settings } from "@/lib/store";
 import { act, close, go, goDate, open, toast } from "@/lib/ui";
@@ -23,7 +24,7 @@ export function PlanDialog({ date }: { date: string }) {
       <About k="plan" text />
       {left.length > 0 && <div className="row"><p className="grow">{plural(left.length, "unfinished task")} from earlier.</p><button type="button" className="btn" onClick={() => act(() => m.rollOver(left))}>Move to today</button></div>}
       <fieldset className="f group"><legend style={{ padding: 0, marginBottom: 8 }}>Which three matter most?</legend><span className="hint">If only these got done, the day would still count. {tops.length} of 3 chosen.</span>
-        {list.map((t) => <label key={t.id} className="ck"><input type="checkbox" checked={!!t.top} disabled={!t.top && tops.length >= 3} onChange={() => act(() => m.setTask(t.id, { top: t.top ? undefined : true }))} /><span className="grow">{t.title}</span>{t.est ? <span className="soft small">{duration(t.est)}</span> : null}</label>)}
+        {list.map((t) => <label key={t.id} className="ck"><input type="checkbox" checked={!!t.top} disabled={!t.top && tops.length >= 3} onChange={() => act(() => m.setTask(t.id, { top: t.top ? undefined : true }))} /><span className="grow">{shortText(t.title)}</span>{t.est ? <span className="soft small">{duration(t.est)}</span> : null}</label>)}
         <div className="sub"><input aria-label="Add a task" placeholder="Add a task" value={draft} onChange={(e) => setDraft(e.target.value)} /><button type="button" className="btn" onClick={addDraft}>Add</button></div></fieldset>
       {mins > 0 && <p className="hint">{duration(mins)} planned{guess ? `, plus ${plural(guess, "task")} without an estimate` : ""}. {mins > room * 0.6 ? "That’s a full day. Things tend to take longer than planned; what could wait?" : "There’s breathing room for the unexpected."}</p>}
       <Field label="Today’s intention" hint="One sentence. When and where will you start?"><input maxLength={200} autoComplete="off" placeholder="After breakfast, I’ll start with the hardest one" value={intent} onChange={(e) => setIntent(e.target.value)} /></Field>
@@ -45,7 +46,7 @@ export function ReflectDialog({ date }: { date: string }) {
         toast(f.next.trim() ? "Saved. Tomorrow’s first thing is on the board." : "Saved. Rest well.", { win: true });
       }}>
       <About k="reflect" text />
-      {done.length > 0 && <p className="group"><b>You finished:</b> {done.map((t) => t.title).join(", ")}.</p>}
+      {done.length > 0 && <p className="group"><b>You finished:</b> {done.map((t) => shortText(t.title)).join(", ")}.</p>}
       <Pick name="mood" legend="How was the day?" options={MOODS.map((x, i) => [i + 1, x])} value={f.mood} onChange={(mood) => set({ ...f, mood })} />
       <Field label="What went well?"><textarea data-focus value={f.win} onChange={(x) => set({ ...f, win: x.target.value })} /></Field>
       <Field label="What would make tomorrow easier?"><textarea value={f.learn} onChange={(x) => set({ ...f, learn: x.target.value })} /></Field>
@@ -76,7 +77,7 @@ export function SearchDialog() {
   const out: { k: string; title: string; sub: string; go: () => void }[] = [];
   if (s) {
     for (const t of all("task")) { const x = m.taskById(t.id)!; if (hit(x.title, x.notes, x.tag)) out.push({ k: t.id, title: x.title, sub: `${t.status === "done" ? "Done" : "Task"}, ${fmt(t.date, { day: "numeric", month: "short", year: "numeric" })}`, go: () => { goDate(t.date); open({ type: "task", id: t.id }); } }); }
-    for (const x of all("series")) if (!x.end && hit(x.title, x.notes, x.tag)) out.push({ k: x.id, title: x.title, sub: "Repeating task", go: () => { let d = today(); for (let i = 0; i < 8 && !m.occurs(x, d); i++) d = add(d, 1); goDate(d); } });
+    for (const x of all("series")) if ((!x.end || x.end >= today()) && hit(x.title, x.notes, x.tag)) out.push({ k: x.id, title: x.title, sub: "Repeating task", go: () => { const T = today(), near = Array.from({ length: 366 }, (_, i) => add(T, i)).find((d) => m.occurs(x, d)) ?? Array.from({ length: 366 }, (_, i) => add(T, -i)).find((d) => m.occurs(x, d)); goDate(near ?? T); } });
     for (const g of all("goal")) if (hit(g.title, g.why)) out.push({ k: g.id, title: g.title, sub: "Goal", go: () => go("goals") });
     for (const b of all("habit")) if (hit(b.name)) out.push({ k: b.id, title: b.name, sub: "Habit", go: () => go("habits") });
     for (const w of all("wish")) if (hit(w.title, w.note)) out.push({ k: w.id, title: w.title, sub: "Life list", go: () => go("life-list") });
@@ -86,7 +87,7 @@ export function SearchDialog() {
   return (
     <Modal title="Search" onSubmit={() => out[0] && pick(out[0])}>
       <input data-focus type="search" aria-label="Search everything" placeholder="Tasks, habits, goals, journal" value={q} onChange={(e) => setQ(e.target.value)} />
-      <ul>{out.slice(0, 40).map((r) => <li key={r.k}><button type="button" style={{ width: "100%", textAlign: "left", minHeight: 56, borderTop: "1px solid var(--line)", padding: "8px 0" }} onClick={() => pick(r)}><b style={{ fontWeight: 600 }}>{r.title}</b><br /><span className="small soft">{r.sub}</span></button></li>)}{s && !out.length && <li className="soft">Nothing matches “{q}”.</li>}</ul>
+      <ul>{out.slice(0, 40).map((r) => <li key={r.k}><button type="button" style={{ width: "100%", textAlign: "left", minHeight: 56, borderTop: "1px solid var(--line)", padding: "8px 0" }} onClick={() => pick(r)}><b style={{ fontWeight: 600 }}>{shortText(r.title)}</b><br /><span className="small soft">{r.sub}</span></button></li>)}{s && !out.length && <li className="soft">Nothing matches “{q}”.</li>}</ul>
     </Modal>
   );
 }
@@ -102,7 +103,7 @@ export function FocusPill({ hidden }: { hidden: boolean }) {
   useEffect(() => { if (over) focus.finishFocus(); }, [over]);
   useEffect(() => { document.title = f?.endsAt ? `${mmss(left)} ${f.mode === "work" ? "Focus" : "Break"}` : "Dayrise"; });
   if (!f || hidden) return null;
-  return <button id="pill" type="button" onClick={() => open({ type: "focus" })} aria-label={`Focus timer, ${mmss(left)} left`}><span>{mmss(left)}</span><span>{f.mode === "break" ? "Break" : m.taskById(f.task ?? "")?.title ?? "Focus"}{!f.endsAt && ", paused"}</span></button>;
+  return <button id="pill" type="button" onClick={() => open({ type: "focus" })} aria-label={`Focus timer, ${mmss(left)} left`}><span>{mmss(left)}</span><span>{f.mode === "break" ? "Break" : m.taskById(f.task ?? "") ? shortText(m.taskById(f.task ?? "")!.title) : "Focus"}{!f.endsAt && ", paused"}</span></button>;
 }
 export function FocusDialog() {
   const f = useFocusClock(), T = today(), tasks = m.tasksOn(T).filter((t) => t.status !== "done" || t.id === f?.task);
@@ -123,7 +124,7 @@ export function FocusDialog() {
     <Modal title={f.mode === "work" ? "Focus" : "Break"} footer={<><button type="button" className="btn left" onClick={focus.stopFocus}>End session</button><button type="button" className="btn" onClick={close}>Hide</button><button type="button" data-focus className="btn go" onClick={running ? focus.pause : focus.resume}>{running ? "Pause" : untouched ? "Start" : "Resume"}</button></>}>
       <About k="pomodoro" text />
       <p className="clock" role="timer">{mmss(left)}</p>
-      <Field label="Working on"><select value={f.task ?? ""} onChange={(e) => focus.setFocusTask(e.target.value || undefined)}><option value="">Nothing in particular</option>{tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select></Field>
+      <Field label="Working on"><select value={f.task ?? ""} onChange={(e) => focus.setFocusTask(e.target.value || undefined)}><option value="">Nothing in particular</option>{tasks.map((t) => <option key={t.id} value={t.id}>{shortText(t.title)}</option>)}</select></Field>
       {!running && f.mode === "work" && <Pick name="len" legend="Length" options={[...new Set([15, settings().work, 50, 90])].sort((a, b) => a - b).map((n) => [n, `${n} min`])} value={f.minutes} onChange={focus.setMinutes} />}
       <p className="hint">{f.mode === "break" ? "Stand up, look far away, have some water." : `Round ${(f.round % 4) + 1} of 4 before a longer break.${today_ ? ` ${duration(today_)} on this today.` : ""}`}</p>
       {task && task.status !== "done" && <button type="button" className="btn" style={{ justifySelf: "start" }} onClick={() => { focus.stopFocus(); changeStatus(task, "done"); }}>Finish this task</button>}
