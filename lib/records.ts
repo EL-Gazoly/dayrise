@@ -18,6 +18,10 @@ export function clean(x: unknown): Rec | null {
   for (const f of ["deadline", "due", "end"]) if (f in r && !validDate(r[f])) delete r[f];
   for (const f of ["h", "plan", "eve", "skip"]) if (f in r && (typeof r[f] !== "object" || !r[f])) delete r[f];
   if (r.k === "day" && (typeof r.focus !== "object" || !r.focus)) delete r.focus;
+  for (const f of ["times", "ticks"]) if (f in r) {
+    const list = Array.isArray(r[f]) ? [...new Set((r[f] as unknown[]).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 1440))].sort((a, b) => a - b).slice(0, 12) : null;
+    if (list) r[f] = list; else delete r[f];
+  }
   if ("subs" in r) {
     if (!Array.isArray(r.subs)) delete r.subs;
     else r.subs = r.subs.filter((s) => s && typeof s === "object").map((s) => ({ id: String(s.id), t: String(s.t ?? ""), ...(s.d ? { d: true } : {}) }));

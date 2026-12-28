@@ -2,7 +2,7 @@
 import { motion } from "motion/react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { add, between, clock, duration, fmt, fromHM, nowMin, today } from "@/lib/dates";
-import { changeStatus, dropTask, markHabit } from "@/lib/actions";
+import { changeStatus, tickTime, dropTask, markHabit } from "@/lib/actions";
 import * as m from "@/lib/model";
 import { get, settings } from "@/lib/store";
 import { act, go, goDate, open, setUI, toast } from "@/lib/ui";
@@ -49,7 +49,7 @@ export function Card({ t }: { t: Task }) {
   const goal = get("goal", t.goal), steps = t.subs?.length ?? 0, { board, date } = useUI();
   const meta: ReactNode[] = [];
   if (t.status === "doing" && t.top && settings().top3) meta.push(<b key="s">In progress</b>);
-  if (t.at !== undefined) meta.push(<span key="at"><Icon n="clock" />{clock(t.at)}</span>);
+  if (t.at !== undefined && !t.times?.length) meta.push(<span key="at"><Icon n="clock" />{clock(t.at)}</span>);
   if (t.est) meta.push(<span key="est">{duration(t.est)}</span>);
   if (t.pri) meta.push(<span key="pri" className={t.pri === 3 ? "hi" : ""}>{PRI[t.pri]}</span>);
   if (steps) meta.push(<span key="sub">{t.subs!.filter((s) => s.d).length} of {steps} steps</span>);
@@ -60,13 +60,16 @@ export function Card({ t }: { t: Task }) {
   if ((t.rolled ?? 0) > 1 && t.status !== "done") meta.push(<span key="roll">Moved a few times. Smaller first step?</span>);
   // The id holds the view and day, so a card travels within one board but never between boards.
   return (
-    <motion.li layoutId={board + date + t.id} layout="position" transition={dropping ? { duration: 0 } : SPRING} className={`card ${t.status === "done" ? "done" : ""}`} data-card={t.id}>
+    <motion.li layoutId={board + date + t.id} layout="position" transition={dropping ? { duration: 0 } : SPRING} className={`card ${t.status === "done" ? "done" : ""} ${t.times?.length ? "dosed" : ""}`} data-card={t.id}>
       <Check on={t.status === "done"} label={`Done: ${t.title}`} onChange={(at) => changeStatus(t, t.status === "done" ? "todo" : "done", at)} />
       <button type="button" className="t" onClick={() => open({ type: "task", id: t.id })} onKeyDown={(e) => moveByKey(e, t)}>
         <span>{t.title}</span>{meta.length > 0 && <span className="meta">{meta}</span>}
       </button>
       {t.status !== "done" && <button type="button" className="play" aria-label={`Focus on ${t.title}`} title="Start a focus timer" onClick={() => startFocus(t.id)}><Icon n="timer" /></button>}
       <span className="grip" aria-hidden="true"><Icon n="grip" /></span>
+      {!!t.times?.length && <div className="doses" role="group" aria-label={`Times for ${t.title}`}>{t.times.map((time) => { const on = !!t.ticks?.includes(time); return (
+        <button key={time} type="button" className="dose" aria-pressed={on} onClick={(e) => tickTime(t, time, { x: e.clientX, y: e.clientY })}>{on ? "✓ " : ""}{clock(time)}</button>
+      ); })}</div>}
     </motion.li>
   );
 }

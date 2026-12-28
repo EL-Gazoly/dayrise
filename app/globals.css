@@ -511,3 +511,9 @@ dialog.about::backdrop{background:#0a0e2a59}
 .did .dot{margin-right:8px}
 .didlist li{display:grid;grid-template-columns:3.5em 1fr auto;gap:8px;padding:6px 0 6px 20px;overflow-wrap:anywhere}
 .did-card{margin-bottom:var(--s3)}.did-card .sect{margin:-8px 0 var(--s1);align-items:center}.did{background:transparent}
+
+/* A task done several times a day: one button for each time, under its title. */
+.card.dosed{flex-wrap:wrap}
+.doses{width:100%;display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px;cursor:default}
+.dose{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);font-weight:600;font-size:var(--t2);color:var(--ink)}
+.dose[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--onact)}

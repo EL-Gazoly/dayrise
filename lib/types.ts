@@ -21,6 +21,8 @@ export interface Content {
   imp?: boolean;
   /** Time block start, minutes from midnight */
   at?: number;
+  /** For something done several times a day: each time, minutes from midnight. Replaces `at`. */
+  times?: number[];
   goal?: string;
   ms?: string;
   ord?: number;
@@ -43,6 +45,8 @@ export interface TaskRec extends Base, Partial<Content> {
   top?: boolean;
   doneAt?: number;
   rolled?: number;
+  /** Which of `times` are done on this day */
+  ticks?: number[];
   /** "Remind me" time, ms */
   remindAt?: number;
 }

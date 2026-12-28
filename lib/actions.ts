@@ -4,6 +4,12 @@ import { settings } from "./store";
 import { act, announce, sparks, toast } from "./ui";
 import type { Mark, Status, Task } from "./types";
 
+/** One time of a several-times-a-day task. */
+export function tickTime(t: Task, time: number, at?: { x: number; y: number }) {
+  act(() => m.tick(t.id, time));
+  if (at && m.taskById(t.id)?.status === "done") sparks(at.x, at.y);
+}
+
 /** Task and habit actions shared by clicks, drag and drop, and the keyboard. */
 export function changeStatus(t: Task, status: Status, at?: { x: number; y: number }) {
   act(() => m.setStatus(t.id, status));

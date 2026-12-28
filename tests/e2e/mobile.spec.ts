@@ -94,3 +94,20 @@ test("date and time boxes keep to their width on iPhone, and a task can repeat e
   await expect(page.getByLabel("Repeat")).toHaveValue("every");
   await expect(page.getByLabel("Days between, counting the first")).toHaveValue("3");
 });
+
+test("a task three times a day is ticked one time at a time", async ({ page }) => {
+  await start(page); await quickAdd(page, "Medicine");
+  await card(page, "Medicine").locator(".t").click();
+  await page.getByRole("button", { name: "Add a time" }).click(); await page.getByLabel("Time 1", { exact: true }).fill("08:00");
+  await page.getByRole("button", { name: "Add a time" }).click(); await page.getByLabel("Time 2", { exact: true }).fill("14:00");
+  await page.getByRole("button", { name: "Add a time" }).click(); await page.getByLabel("Time 3", { exact: true }).fill("20:00");
+  await expect(page.getByLabel("Time block, starts at")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save" }).click();
+  const doses = card(page, "Medicine").locator(".dose");
+  await expect(doses).toHaveCount(3);
+  await doses.nth(0).click(); await doses.nth(1).click();
+  await expect(doses.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(card(page, "Medicine")).not.toHaveClass(/done/);
+  await doses.nth(2).click();
+  await expect(card(page, "Medicine")).toHaveClass(/done/);
+});

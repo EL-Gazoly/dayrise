@@ -5,7 +5,7 @@ import type { Area, Content, Day, Goal, Habit, Mark, Milestone, Rule, RuleInput,
 
 export { occId, occurs, ruleAt };
 
-const CONTENT = ["title", "notes", "pri", "est", "area", "tag", "subs", "urgent", "imp", "at", "goal", "ms", "ord"] as const;
+const CONTENT = ["title", "notes", "pri", "est", "area", "tag", "subs", "urgent", "imp", "at", "times", "goal", "ms", "ord"] as const;
 const EDITABLE = CONTENT.filter((f) => f !== "ord");
 const content = (o: Partial<Content>) =>
   Object.fromEntries(CONTENT.filter((f) => o[f] !== undefined).map((f) => [f, o[f]])) as unknown as Content;
@@ -51,7 +51,18 @@ export function setTask(id: string, patch: Partial<TaskRec>) {
 }
 export function setStatus(id: string, status: Status) {
   const t = taskById(id);
-  if (t) setTask(id, { status, doneAt: status === "done" ? (t.doneAt ?? Date.now()) : undefined });
+  if (!t) return;
+  // The task's own checkbox stands for every time of the day.
+  const ticks = !t.times?.length ? {} : status === "done" ? { ticks: t.times } : t.status === "done" ? { ticks: undefined } : {};
+  setTask(id, { status, doneAt: status === "done" ? (t.doneAt ?? Date.now()) : undefined, ...ticks });
+}
+/** Ticks or unticks one time of the day. The task is done when all of them are. */
+export function tick(id: string, time: number) {
+  const t = taskById(id);
+  if (!t?.times?.length) return;
+  const had = t.ticks ?? [], ticks = had.includes(time) ? had.filter((x) => x !== time) : [...had, time].sort((a, b) => a - b);
+  const done = t.times.every((x) => ticks.includes(x)), status = done ? "done" : t.status === "done" ? "todo" : t.status;
+  setTask(id, { ticks: ticks.length ? ticks : undefined, status, doneAt: done ? (t.doneAt ?? Date.now()) : undefined });
 }
 export function deleteForDay(t: Task) {
   if (!get("task", t.id)) setTask(t.id, {});
@@ -97,7 +108,7 @@ export function leftovers(): Task[] {
   });
 }
 export const rollOver = (list: Task[]) =>
-  list.forEach((t) => setTask(t.id, { date: today(), rolled: (t.rolled ?? 0) + 1, top: undefined, ...(t.series ? {} : { at: undefined }) }));
+  list.forEach((t) => setTask(t.id, { date: today(), rolled: (t.rolled ?? 0) + 1, top: undefined, ticks: undefined, ...(t.series ? {} : { at: undefined }) }));
 
 export type NewTask = Content & { rule?: RuleInput; status?: Status; top?: boolean; remindAt?: number };
 export function createTask(date: DateKey, o: NewTask): string {

@@ -48,7 +48,8 @@ export function alertsBetween(recs: Rec[], tz: string, from: number, to: number)
       if (occurs(s, date) && !stored.has(id)) tasks.push({ ...s, id, k: "task", series: s.id, date, status: "todo" } as unknown as Full);
     }
     const left = tasks.filter((t) => t.status !== "done"), done = tasks.length - left.length;
-    for (const t of left) if (t.at !== undefined && t.at >= 0) push("block:" + t.id, zoned(date, t.at, tz), t.title || "Untitled", "Your time block starts now.");
+    for (const t of left) for (const time of t.times ?? []) if (!t.ticks?.includes(time)) push(`dose:${t.id}:${time}`, zoned(date, time, tz), t.title || "Untitled", "It’s time.");
+    for (const t of left) if (!t.times?.length && t.at !== undefined && t.at >= 0) push("block:" + t.id, zoned(date, t.at, tz), t.title || "Untitled", "Your time block starts now.");
     const day = days.get(date), am = fromHM(cfg.morning ?? MORNING), pm = fromHM(cfg.evening ?? EVENING);
     if (!day?.plan && am !== undefined) push("am:" + date, zoned(date, am, tz), "Plan the day", left.length ? `${left.length} task${left.length === 1 ? "" : "s"} waiting. Which three matter most?` : "What would make today a good day?");
     if (!day?.eve && pm !== undefined) push("pm:" + date, zoned(date, pm, tz), "Evening reflection", done ? `You finished ${done} task${done === 1 ? "" : "s"} today.` : "Two minutes to close the day.");
