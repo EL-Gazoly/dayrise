@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: "Dayrise",
   description: "Daily board, habits and goals in one calm planner.",
   applicationName: "Dayrise",
-  appleWebApp: { capable: true, title: "Dayrise", statusBarStyle: "default", startupImage: SPLASH },
+  appleWebApp: { capable: true, title: "Dayrise", statusBarStyle: "black-translucent", startupImage: SPLASH },
   other: { "apple-mobile-web-app-capable": "yes" },
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
   openGraph: { type: "website", siteName: "Dayrise", title: "Dayrise", description: "Daily board, habits and goals in one calm planner." },
