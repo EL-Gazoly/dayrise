@@ -77,7 +77,7 @@ export function SearchDialog() {
   const out: { k: string; title: string; sub: string; go: () => void }[] = [];
   if (s) {
     for (const t of all("task")) { const x = m.taskById(t.id)!; if (hit(x.title, x.notes, x.tag)) out.push({ k: t.id, title: x.title, sub: `${t.status === "done" ? "Done" : "Task"}, ${fmt(t.date, { day: "numeric", month: "short", year: "numeric" })}`, go: () => { goDate(t.date); open({ type: "task", id: t.id }); } }); }
-    for (const x of all("series")) if ((!x.end || x.end >= today()) && hit(x.title, x.notes, x.tag)) out.push({ k: x.id, title: x.title, sub: "Repeating task", go: () => { let d = today(); for (let i = 0; i < 366 && !m.occurs(x, d); i++) d = add(d, 1); goDate(d); } });
+    for (const x of all("series")) if ((!x.end || x.end >= today()) && hit(x.title, x.notes, x.tag)) out.push({ k: x.id, title: x.title, sub: "Repeating task", go: () => { const T = today(), near = Array.from({ length: 366 }, (_, i) => add(T, i)).find((d) => m.occurs(x, d)) ?? Array.from({ length: 366 }, (_, i) => add(T, -i)).find((d) => m.occurs(x, d)); goDate(near ?? T); } });
     for (const g of all("goal")) if (hit(g.title, g.why)) out.push({ k: g.id, title: g.title, sub: "Goal", go: () => go("goals") });
     for (const b of all("habit")) if (hit(b.name)) out.push({ k: b.id, title: b.name, sub: "Habit", go: () => go("habits") });
     for (const w of all("wish")) if (hit(w.title, w.note)) out.push({ k: w.id, title: w.title, sub: "Life list", go: () => go("life-list") });

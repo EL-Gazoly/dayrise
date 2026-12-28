@@ -21,10 +21,10 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
   const [repeat, setRepeat] = useState<Repeat>(t?.repeat?.type ?? "none"), [days, setDays] = useState<number[]>(t?.repeat?.days?.length ? t.repeat.days : [dow(t?.date ?? start)]);
   const [every, setEvery] = useState(String(t?.repeat?.every ?? 2));
   const [times, setTimes] = useState<string[]>(() => (t?.times ?? []).map((x) => toHM(x)));
-  const [end, setEnd] = useState((t?.series && all("series").find((s) => s.id === t.series)?.end) || "");
+  const [end0] = useState(() => (t?.series && all("series").find((s) => s.id === t.series)?.end) || ""), [end, setEnd] = useState(end0);
   // A repeat is reminded at a time of day; a single task at one date and time.
-  const [bell, setBell] = useState(() => toHM(t?.bell) || (t?.series ? localTime(t.remindAt).slice(11) : ""));
-  const [scope, setScope] = useState<"one" | "all">("all"), [asking, setAsking] = useState(false);
+  const [bell, setBell] = useState(() => toHM(t?.bell));
+  const [scope, setScope] = useState<"one" | "all">(t && end0 && t.date > end0 ? "one" : "all"), [asking, setAsking] = useState(false);
   const [est, setEst] = useState(init.est ? String(init.est) : ""), [at, setAt] = useState(toHM(init.at)), [pri, setPri] = useState(init.pri ?? 0), [top, setTop] = useState(!!init.top);
   const [area, setArea] = useState(init.area ?? (t ? "" : getUI().area)), [tag, setTag] = useState(init.tag ?? ""), [urgent, setUrgent] = useState(!!init.urgent), [imp, setImp] = useState(!!init.imp);
   const [goal, setGoal] = useState(init.goal ?? ""), [ms, setMs] = useState(init.ms ?? ""), [notes, setNotes] = useState(init.notes ?? ""), [remind, setRemind] = useState(() => localTime(t?.remindAt)), [subs, setSubs] = useState<Sub[]>(init.subs ?? []), [sub, setSub] = useState("");
@@ -35,7 +35,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
   const pickRepeat = (r: Repeat) => {
     setRepeat(r);
     if (r !== "none" && !bell && remind) setBell(remind.slice(11));
-    if (r === "none" && bell && !remind && validDate(date)) setRemind(`${date}T${bell}`);
+    if (r === "none" && bell && !remind && validDate(date) && new Date(`${date}T${bell}`).getTime() > Date.now()) setRemind(`${date}T${bell}`);
   };
   const pickDate = (d: string) => {
     if (validDate(d) && remind.slice(0, 10) === date) setRemind(d + remind.slice(10));
@@ -47,7 +47,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
     if (!oneDay && (repeat === "custom" || repeat === "weekly") && !days.length) return toast("Pick at least one day to repeat on.");
     const gap = Math.trunc(+every);
     if (!oneDay && repeat === "every" && !(gap >= 2 && gap <= 365)) return toast("Enter a number of days from 2 to 365.");
-    if (!oneDay && repeat !== "none" && end && end < date) return toast("The end date is before the start.");
+    if (!oneDay && repeat !== "none" && end && end !== end0 && end < date) return toast("The end date is before the start.");
     if (repeat === "none" && remind && remind !== localTime(t?.remindAt) && new Date(remind).getTime() < Date.now()) return toast("That reminder time has already passed.");
     const steps = sub.trim() ? [...subs, { id: uid(), t: sub.trim() }] : subs;
     const sorted = urgent || imp || init.urgent !== undefined || init.imp !== undefined;
@@ -58,7 +58,8 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
     };
     const rule: RuleInput | undefined = repeat === "none" ? undefined : { type: repeat, ...(repeat === "weekly" ? { days: [days[0]] } : repeat === "custom" ? { days: [...days].sort() } : repeat === "every" ? { every: gap } : {}) };
     const full = top && !t?.top && m.tasksOn(date).filter((x) => x.top && x.id !== t?.id).length >= 3, isTop = top && !full;
-    const remindAt = repeat === "none" && remind ? new Date(remind).getTime() : undefined, changed = remindAt !== t?.remindAt && !(repeat === "none" && remind === localTime(t?.remindAt));
+    // A one-day reminder on a repeat stays as it is until a time of day is chosen.
+    const remindAt = repeat === "none" ? (remind === localTime(t?.remindAt) ? t?.remindAt : remind ? new Date(remind).getTime() : undefined) : t?.series && fromHM(bell) === t.bell ? t.remindAt : undefined, changed = remindAt !== t?.remindAt;
     if (((changed && remindAt) || (repeat !== "none" && bell && fromHM(bell) !== t?.bell)) && !remindOn()) setTimeout(() => toast("Turn on “Notify me” in Settings to get this reminder."), 0);
     close();
     if (!t) act(() => m.createTask(date, { ...c, rule, status, top: isTop, remindAt, end: (rule && end) || undefined }), rule ? "Repeating task added" : "Task added");
@@ -76,7 +77,10 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
         else m.setTask(tid, { notes: undefined, pri: undefined, est: undefined, at: undefined, times: undefined, bell: undefined, area: undefined, tag: undefined, goal: undefined, ms: undefined, subs: undefined, ...c });
         if (!m.taskById(tid)) return; // the new rule no longer covers this day
         m.retime(tid, date === t.date ? t : { times: t.times, status: "todo" });
-        if (date !== t.date && !(rule && !t.series)) m.setTask(tid, { date });
+        if (date !== t.date && !(rule && !t.series)) {
+          m.setTask(tid, repeat === "none" ? { date, remindAt } : { date });
+          if (t.series && !oneDay && ["every", "monthly", "yearly"].includes(repeat)) m.restart(t.series, t.date, date);
+        }
         if (changed || tid !== t.id) m.setTask(tid, { remindAt }); // one day's copy only
         if (isTop !== !!t.top || tid !== t.id) m.setTask(tid, { top: isTop || undefined });
         if (status === "done" ? false : status !== t.status || tid !== t.id) m.setStatus(tid, status);
@@ -102,7 +106,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
         <Field label="Repeat"><select disabled={oneDay} value={repeat} onChange={(e) => pickRepeat(e.target.value as Repeat)}><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekly">Every week</option><option value="custom">Chosen days of the week</option><option value="every">Every few days</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select></Field></div>
       {(repeat === "custom" || repeat === "weekly") && !oneDay && <Pick name="days" legend={repeat === "weekly" ? "On" : "On these days"} multi={repeat === "custom"} options={weekDays().map((d) => [d, dayName(d), dayName(d, "long")])} value={repeat === "weekly" ? days[0] : days} onChange={(d) => setDays(repeat === "weekly" ? [d] : days.includes(d) ? days.filter((x) => x !== d) : [...days, d])} />}
       {repeat === "every" && !oneDay && <Field label="Days between, counting the first" hint="2 means every other day."><input type="number" min={2} max={365} inputMode="numeric" value={every} onChange={(e) => setEvery(e.target.value)} /></Field>}
-      {repeat !== "none" && !oneDay && <Field label="Ends on"><When none="Never" type="date" min={validDate(date) ? date : undefined} value={end} onChange={(e) => setEnd(e.target.value)} /></Field>}
+      {repeat !== "none" && !oneDay && <Field label="Ends on"><When none="Never" type="date" min={validDate(date) && end !== end0 ? date : undefined} value={end} onChange={(e) => setEnd(e.target.value)} /></Field>}
       {validDate(date) && !t && repeat !== "none" && !["every", "monthly", "yearly"].includes(repeat) && !(repeat === "daily" || (repeat === "weekdays" ? dow(date) % 6 : (repeat === "weekly" ? days.slice(0, 1) : days).includes(dow(date)))) && <p className="hint">Not on {fmt(date, { weekday: "long" })}s, so it first appears on the next matching day.</p>}
       <div className="g2"><Field label="Time needed, minutes"><input type="number" min={0} max={1440} inputMode="numeric" placeholder="Not set" value={est} onChange={(e) => setEst(e.target.value)} /></Field>{!times.length && <Field label="Time block, starts at"><When none="No time set" type="time" value={at} onChange={(e) => setAt(e.target.value)} /></Field>}</div>
       <div className="pick" role="group" aria-label="Quick estimates">{[2, 15, 25, 45, 90].map((n) => <button key={n} type="button" className="btn" style={{ padding: "0 16px" }} onClick={() => setEst(String(n))}>{duration(n)}</button>)}</div>
@@ -110,7 +114,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
       <fieldset className="f"><legend style={{ padding: 0, marginBottom: 8 }}>Several times a day</legend><span className="hint">For medicine and the like. Each time gets its own alert and tick.</span>
         {times.map((x, i) => <div key={i} className="sub"><input type="time" aria-label={`Time ${i + 1}`} value={x} onChange={(e) => setTimes(times.map((y, j) => (j === i ? e.target.value : y)))} /><IconButton n="x" label={`Remove time ${i + 1}`} onClick={() => setTimes(times.filter((_, j) => j !== i))} /></div>)}
         {times.length < 12 && <button type="button" className="btn" onClick={() => setTimes([...times, ["08:00", "14:00", "20:00"][times.length] ?? "12:00"])}>Add a time</button>}</fieldset>
-      {repeat !== "none" ? <Field label="Remind me" hint={oneDay ? "On this day only." : "On every day it falls on."}><When none="No reminder" type="time" value={bell} onChange={(e) => setBell(e.target.value)} /></Field> : <Field label="Remind me"><When none="No reminder" type="datetime-local" value={remind} onChange={(e) => setRemind(e.target.value)} /></Field>}
+      {repeat !== "none" ? <Field label="Remind me" hint={(oneDay ? "On this day only." : "On every day it falls on.") + (t?.remindAt ? ` This day also has one on ${fmt(key(new Date(t.remindAt)), { day: "numeric", month: "short" })}, ${localTime(t.remindAt).slice(11)}. Setting a time here replaces it.` : "")}><When none="No reminder" type="time" value={bell} onChange={(e) => setBell(e.target.value)} /></Field> : <Field label="Remind me"><When none="No reminder" type="datetime-local" value={remind} onChange={(e) => setRemind(e.target.value)} /></Field>}
       </div><div className="group">
       <Pick name="pri" legend="Priority" options={[[0, "None"], [1, "Low"], [2, "Medium"], [3, "High"]]} value={pri} onChange={setPri} />
       <Pick name="status" legend="Status" options={[["todo", "To do"], ["doing", "In progress"], ["done", "Done"]]} value={status} onChange={setStatus} />

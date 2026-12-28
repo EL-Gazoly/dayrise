@@ -64,7 +64,7 @@ export function dropTask(id: string, zone: string, o: { before?: string; minutes
   }
   if (/^q[01]{2}$/.test(zone)) return act(() => { m.setTask(id, { urgent: zone[1] === "1", imp: zone[2] === "1" }); place(); });
   if (zone === "unsorted") return act(() => { m.setTask(id, { urgent: undefined, imp: undefined }); place(); });
-  if (zone === "time" && t.times?.length) return toast("This one already has its own times.");
+  if ((zone === "time" || zone === "unsched") && t.times?.length) return toast("This one already has its own times.");
   if (zone === "time") return act(() => m.setTask(id, { at: o.minutes }));
   if (zone === "unsched") return act(() => { m.setTask(id, { at: unscheduled(t) }); place(); });
   if (zone === "tomorrow") {

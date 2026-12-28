@@ -57,6 +57,8 @@ export interface Series extends Base, Content {
   /** Dated rules: the last one starting on or before a date applies, so edits never rewrite history. */
   rules: Rule[];
   end?: DateKey;
+  /** The end that was planned, as opposed to the day a repeat was stopped */
+  until?: DateKey;
   sample?: 1;
 }
 export type Mark = "done" | "min" | "freeze";

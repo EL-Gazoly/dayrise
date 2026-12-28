@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { alertsBetween, zoned } from "@/lib/alerts";
+import { findUrls } from "@/lib/links";
 import { all, merge, put, records, reset } from "@/lib/store";
 import * as m from "@/lib/model";
 
@@ -69,5 +70,56 @@ describe("alerts for habits and deadlines", () => {
     put("goal", "g", { title: "Ship", format: "smart", start: "2026-01-01", deadline: T });
     put("ms", "x", { goal: "g", title: "Beta", due: T }); put("ms", "y", { goal: "g", title: "Alpha", due: T, done: T });
     expect(alerts()).toEqual([["due", zoned(T, 480, TZ), "Ship"], ["due", zoned(T, 480, TZ), "Beta"]]);
+  });
+});
+
+describe("editing repeats keeps what you did", () => {
+  const W = { type: "weekly" as const, days: [3] }, D = { type: "daily" as const };
+  it("saving a repeat with an end keeps a day that was moved", () => {
+    m.createTask(T, { title: "a", rule: W, end: "2026-06-01" });
+    m.setTask(m.tasksOn("2026-03-18")[0].id, { date: "2026-03-19" });
+    m.editSeries(m.tasksOn(T)[0], { title: "b" }, W, "2026-06-01");
+    expect(on(["2026-03-18", "2026-03-19"])).toEqual([0, 1]);
+  });
+  it("shortening and then extending brings the days back", () => {
+    m.createTask(T, { title: "a", rule: D });
+    m.setTask(m.tasksOn("2026-03-14")[0].id, { ord: 5 });
+    m.editSeries(m.tasksOn(T)[0], { title: "a" }, D, "2026-03-12");
+    expect(on(["2026-03-14"])).toEqual([0]);
+    m.editSeries(m.tasksOn(T)[0], { title: "a" }, D, null);
+    expect(on(["2026-03-14"])).toEqual([1]);
+  });
+  it("a repeat turned off leaves a plain task, with nothing showing through", () => {
+    m.createTask(T, { title: "a", notes: "n", bell: 600, rule: D });
+    m.editSeries(m.tasksOn(T)[0], { title: "a" });
+    const [t] = m.tasksOn(T);
+    expect([t.series, t.repeat, t.notes, t.bell]).toEqual([undefined, undefined, undefined, undefined]);
+    expect(on([T, "2026-03-12"])).toEqual([1, 0]); expect(alerts()).toEqual([]);
+  });
+  it("a monthly repeat moved to another day stays on that day", () => {
+    m.createTask("2026-03-01", { title: "rent", rule: { type: "monthly" } });
+    const t = m.tasksOn("2026-03-01")[0];
+    m.setTask(t.id, { date: "2026-03-05" }); m.restart(t.series!, t.date, "2026-03-05");
+    expect(on(["2026-03-01", "2026-03-05", "2026-04-01", "2026-04-05"])).toEqual([0, 1, 0, 1]);
+    m.createTask("2026-05-01", { title: "x", rule: { type: "every", every: 2 } });
+    const x = m.tasksOn("2026-05-01")[0];
+    m.setTask(x.id, { date: "2026-05-04" }); m.restart(x.series!, x.date, "2026-05-04");
+    expect(on(["2026-05-01", "2026-05-03", "2026-05-04", "2026-05-06"])).toEqual([0, 0, 1, 1]);
+  });
+  it("a finished course completes its goal, and a stopped one does not", () => {
+    const g = put("goal", "g", { title: "Heal", format: "smart", start: T });
+    m.createTask(T, { title: "pill", goal: "g", rule: D, end: "2026-03-12" });
+    m.setStatus(m.tasksOn(T)[0].id, "done"); expect(m.goalProgress(g).p).toBe(0.5);
+    m.setStatus(m.tasksOn("2026-03-12")[0].id, "done"); expect(m.goalProgress(g).p).toBe(1);
+    reset(); const h = put("goal", "g", { title: "Run", format: "smart", start: T });
+    m.createTask(T, { title: "run", goal: "g", rule: D }); m.setStatus(m.tasksOn(T)[0].id, "done");
+    m.stopSeries(m.tasksOn("2026-03-12")[0]); expect(m.goalProgress(h).p).toBeLessThan(0.1);
+  });
+  it("quick add takes the parts in any order", () => {
+    expect(m.parseQuick("Pill every day @8 @20 10m")).toEqual({ title: "Pill", times: [480, 1200], est: 10, rule: { type: "daily" } });
+    expect(m.parseQuick("Bins every week #home")).toEqual({ title: "Bins", tag: "home", rule: { type: "every", every: 7 } });
+  });
+  it("links end before Arabic punctuation", () => {
+    expect(findUrls("https://x.com/a، https://y.com؟ https://z.com/b…")).toEqual(["https://x.com/a", "https://y.com", "https://z.com/b"]);
   });
 });

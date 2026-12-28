@@ -15,7 +15,7 @@ export function clean(x: unknown): Rec | null {
   for (const f of text) if (f in r && typeof r[f] !== "string") r[f] = String(r[f] ?? "");
   for (const f of ["est", "at", "ord", "pri", "from", "target", "current", "color", "rolled", "doneAt", "remindAt", "bell"])
     if (f in r) { r[f] = Number(r[f]); if (!Number.isFinite(r[f] as number)) delete r[f]; }
-  for (const f of ["deadline", "due", "end"]) if (f in r && !validDate(r[f])) delete r[f];
+  for (const f of ["deadline", "due", "end", "until"]) if (f in r && !validDate(r[f])) delete r[f];
   for (const f of ["h", "plan", "eve", "skip"]) if (f in r && (typeof r[f] !== "object" || !r[f])) delete r[f];
   if (r.k === "day" && (typeof r.focus !== "object" || !r.focus)) delete r.focus;
   for (const f of ["times", "ticks"]) if (f in r) {

@@ -5,7 +5,7 @@ const URLS = /\b(?:https?:\/\/|www\.)[^\s<>"]+/gi;
 function trim(u: string) {
   for (;;) {
     const last = u.at(-1)!;
-    if (/[.,;:!?'’”*]/.test(last)) u = u.slice(0, -1);
+    if (/[.,;:!?'’”*،؛؟…»]/.test(last)) u = u.slice(0, -1);
     else if (last === ")" && u.split(")").length > u.split("(").length) u = u.slice(0, -1);
     else if (last === "]" && !u.includes("[")) u = u.slice(0, -1);
     else return u;
