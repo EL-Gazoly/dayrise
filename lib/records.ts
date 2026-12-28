@@ -32,7 +32,7 @@ export function clean(x: unknown): Rec | null {
     case "day": if (!validDate(r.date)) return null; break;
     case "series": {
       if (!Array.isArray(r.rules)) return null;
-      r.rules = r.rules.filter((q) => q && validDate(q.from) && ["daily", "weekdays", "weekly", "custom"].includes(q.type)).map((q) => ({ ...q, days: days(q.days) }));
+      r.rules = r.rules.filter((q) => q && validDate(q.from) && ["daily", "weekdays", "weekly", "custom", "every"].includes(q.type)).map((q) => ({ ...q, days: days(q.days), ...(q.type === "every" ? { every: Math.min(365, Math.max(2, Math.trunc(Number(q.every)) || 2)) } : {}) }));
       if (!(r.rules as unknown[]).length || !r.title) return null;
       break;
     }

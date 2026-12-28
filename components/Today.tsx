@@ -187,7 +187,7 @@ function Board({ date, tasks }: { date: string; tasks: Task[] }) {
             const o = m.parseQuick(s), into = o.area ?? (get("area", profile)?.id);
             act(() => m.createTask(date, { ...o, area: into }));
             const hidden = filter && into !== filter ? `Added to ${get("area", into)?.name ?? "no profile"}` : "";
-            const repeats = o.rule ? `Repeats ${o.rule.type === "daily" ? "every day" : o.rule.type === "weekdays" ? "every weekday" : "weekly"}` : "";
+            const repeats = o.rule ? `Repeats ${o.rule.type === "daily" ? "every day" : o.rule.type === "weekdays" ? "every weekday" : o.rule.type === "every" ? `every ${o.rule.every} days` : o.rule.type === "custom" ? "on chosen days" : "weekly"}` : "";
             if (hidden || repeats) toast([hidden, repeats].filter(Boolean).join(". "), { undo: true });
           }}>
             {m.areas().length > 0 && <select aria-label="Profile for the new task" value={get("area", profile) ? profile : ""} onChange={(e) => setProfile(e.target.value)}><option value="">No profile</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}

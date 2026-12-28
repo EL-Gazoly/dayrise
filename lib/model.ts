@@ -133,7 +133,7 @@ export function editSeries(t: Task, c: Content, rule?: RuleInput) {
     return;
   }
   const now = ruleAt(s, t.date);
-  const same = now && now.type === rule.type && String(now.days ?? "") === String(rule.days ?? "");
+  const same = now && now.type === rule.type && String(now.days ?? "") === String(rule.days ?? "") && now.every === rule.every;
   put("series", s.id, {
     ...blank, ...content({ ...c, ord: undefined }), subs: c.subs?.map(({ id, t }) => ({ id, t })),
     ...(same ? {} : { rules: [...s.rules.filter((r) => r.from < t.date), { from: t.date, ...rule }] }),
@@ -303,6 +303,12 @@ export function parseQuick(text: string): NewTask {
   const o: NewTask = { title: "" };
   let s = text;
   const cut = (re: RegExp, f: (m: string[]) => boolean | void) => { s = s.replace(re, (...m) => (f(m as string[]) === false ? m[0] : " ")); };
+  cut(/(^|\s)every\s+(other|\d{1,3})\s+days?\s*$/i, (m) => {
+    const n = m[2].toLowerCase() === "other" ? 2 : +m[2];
+    if (n < 1 || n > 365) return false;
+    o.rule = n === 1 ? { type: "daily" } : { type: "every", every: n };
+  });
+  cut(/(^|\s)every other day\s*$/i, () => { o.rule = { type: "every", every: 2 }; });
   cut(/(^|\s)every\s+(day|weekday|sun(?:day)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?)\s*$/i, (m) => {
     const w = m[2].toLowerCase();
     o.rule = w === "day" ? { type: "daily" } : w === "weekday" ? { type: "weekdays" } : { type: "weekly", days: [["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(w.slice(0, 3))] };

@@ -313,7 +313,7 @@ input:not([type=checkbox],[type=radio],[type=file]),select,textarea{width:100%;m
 /* iOS draws its own select about 28px tall and ignores min-height. */
 select{-webkit-appearance:none;appearance:none;padding-right:40px!important;background-image:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="12" height="8" fill="none" stroke="%2371909b" stroke-width="2" stroke-linecap="round"%3E%3Cpath d="M1 1l5 5 5-5"/%3E%3C/svg%3E')!important;background-repeat:no-repeat!important;background-position:right 16px center!important}
 /* iOS sizes its own date and time fields, which spill out of their box; these make them obey it. */
-input:is([type=date],[type=time]){-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0;max-width:100%}
+input:is([type=date],[type=time],[type=datetime-local]){-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0;max-width:100%}
 input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.5em}
 .when{display:block;position:relative}
 @supports (-webkit-touch-callout:none){.when[data-empty]::after{content:attr(data-empty);position:absolute;left:18px;top:50%;translate:0 -50%;color:var(--soft);pointer-events:none}}

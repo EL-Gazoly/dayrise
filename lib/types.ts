@@ -1,7 +1,9 @@
 import type { DateKey } from "./dates";
 
 export type Status = "todo" | "doing" | "done";
-export type Rule = { from: DateKey; type: "daily" | "weekdays" | "weekly" | "custom"; days?: number[] };
+export type Rule = { from: DateKey; type: "daily" | "weekdays" | "weekly" | "custom" | "every"; days?: number[];
+  /** For "every": a day in this many, counted from `from` */
+  every?: number };
 export type RuleInput = Omit<Rule, "from">;
 export type Sub = { id: string; t: string; d?: boolean };
 

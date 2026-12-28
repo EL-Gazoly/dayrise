@@ -146,3 +146,30 @@ it("parses quick entry", () => {
   expect(m.parseQuick("Review every document")).toEqual({ title: "Review every document" });
   expect(today()).toBe(T);
 });
+
+describe("every few days", () => {
+  it("counts from the day it started, across months", () => {
+    m.createTask("2026-02-27", { title: "a", rule: { type: "every", every: 2 } });
+    expect(["2026-02-26", "2026-02-27", "2026-02-28", "2026-03-01", "2026-03-02", "2026-03-03"].map((d) => titles(d).length)).toEqual([0, 1, 0, 1, 0, 1]);
+  });
+  it("starts counting again when the gap changes, and keeps its count otherwise", () => {
+    const id = m.createTask(T, { title: "a", rule: { type: "every", every: 2 } });
+    m.editSeries(m.tasksOn(add(T, 2))[0], { title: "b" }, { type: "every", every: 2 });
+    expect(titles(add(T, 4))).toEqual(["b"]);
+    m.editSeries(m.tasksOn(add(T, 2))[0], { title: "b" }, { type: "every", every: 3 });
+    expect([4, 5].map((n) => titles(add(T, n)).length)).toEqual([0, 1]);
+    expect(m.taskById(id)).toBeDefined();
+  });
+  it("survives a sync, with a sensible gap", () => {
+    const s = (every: unknown) => ({ id: "s", k: "series", u: 9e15, title: "x", rules: [{ from: T, type: "every", every }] });
+    merge([s(3)]);
+    expect(m.tasksOn(add(T, 3))).toHaveLength(1);
+    reset(); merge([s(0)]);
+    expect(m.tasksOn(add(T, 1))).toHaveLength(0);
+    expect(m.tasksOn(add(T, 2))).toHaveLength(1);
+  });
+  it("can be typed in quick add", () => {
+    expect(m.parseQuick("Water plants every 3 days")).toEqual({ title: "Water plants", rule: { type: "every", every: 3 } });
+    expect(m.parseQuick("Stretch every other day")).toEqual({ title: "Stretch", rule: { type: "every", every: 2 } });
+  });
+});

@@ -80,3 +80,17 @@ test("Reload app restarts the page and keeps the tasks", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (window as { old?: boolean }).old ?? false).catch(() => true)).toBe(false);
   await expect(card(page, "Keep me")).toBeVisible();
 });
+
+test("date and time boxes keep to their width on iPhone, and a task can repeat every few days", async ({ page }) => {
+  await start(page); await quickAdd(page, "Water plants");
+  await card(page, "Water plants").locator(".t").click();
+  // iOS only lets a date box shrink once its own styling is switched off.
+  const looks = await page.locator("dialog input[type^=date], dialog input[type=time]").evaluateAll((all) => all.map((e) => getComputedStyle(e).appearance));
+  expect(looks).toEqual(["none", "none", "none"]);
+  await page.getByLabel("Repeat").selectOption({ label: "Every few days" });
+  await page.getByLabel("Days between, counting the first").fill("3");
+  await page.getByRole("button", { name: "Save" }).click();
+  await card(page, "Water plants").locator(".t").click();
+  await expect(page.getByLabel("Repeat")).toHaveValue("every");
+  await expect(page.getByLabel("Days between, counting the first")).toHaveValue("3");
+});
