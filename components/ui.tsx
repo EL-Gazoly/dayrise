@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion, useAnimate, useIsPresent, useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { getVersion, subscribe } from "@/lib/store";
 import { getSync, subscribeSync } from "@/lib/sync";
 import { close, getUI, subscribeUI, undoLast } from "@/lib/ui";
@@ -55,6 +55,8 @@ export const Check = ({ on, label, onChange }: { on: boolean; label: string; onC
 export const Bar = ({ p, label }: { p: number; label: string }) => (
   <div className={`pbar ${p >= 1 ? "full" : ""}`} role="progressbar" aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={label}><i style={{ width: p * 100 + "%" }} /></div>
 );
+/** iOS shows an empty date or time field as a blank box, so it gets words. */
+export const When = ({ none, ...p }: ComponentProps<"input"> & { none: string }) => <span className="when" data-empty={p.value ? undefined : none}><input {...p} /></span>;
 export const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
   <label className="f">{label}{hint && <small>{hint}</small>}{children}</label>
 );

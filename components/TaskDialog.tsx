@@ -6,7 +6,7 @@ import * as m from "@/lib/model";
 import { all, settings, uid } from "@/lib/store";
 import { act, close, toast } from "@/lib/ui";
 import type { Content, RuleInput, Status, Sub } from "@/lib/types";
-import { Field, Icon, IconButton, Modal, Pick, Toggle } from "./ui";
+import { When, Field, Icon, IconButton, Modal, Pick, Toggle } from "./ui";
 
 type Repeat = "none" | RuleInput["type"];
 export const weekDays = () => Array.from({ length: 7 }, (_, i) => (i + settings().weekStart) % 7);
@@ -70,7 +70,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
         <Field label="Repeat"><select disabled={oneDay} value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekly">Every week</option><option value="custom">Custom days</option></select></Field></div>
       {(repeat === "custom" || repeat === "weekly") && !oneDay && <Pick name="days" legend={repeat === "weekly" ? "On" : "On these days"} multi={repeat === "custom"} options={weekDays().map((d) => [d, dayName(d), dayName(d, "long")])} value={repeat === "weekly" ? days[0] : days} onChange={(d) => setDays(repeat === "weekly" ? [d] : days.includes(d) ? days.filter((x) => x !== d) : [...days, d])} />}
       {validDate(date) && !t && repeat !== "none" && !(repeat === "daily" || (repeat === "weekdays" ? dow(date) % 6 : (repeat === "weekly" ? days.slice(0, 1) : days).includes(dow(date)))) && <p className="hint">Not on {fmt(date, { weekday: "long" })}s, so it first appears on the next matching day.</p>}
-      <div className="g2"><Field label="Time needed, minutes"><input type="number" min={0} max={1440} inputMode="numeric" value={est} onChange={(e) => setEst(e.target.value)} /></Field><Field label="Time block, starts at"><input type="time" value={at} onChange={(e) => setAt(e.target.value)} /></Field></div>
+      <div className="g2"><Field label="Time needed, minutes"><input type="number" min={0} max={1440} inputMode="numeric" placeholder="Not set" value={est} onChange={(e) => setEst(e.target.value)} /></Field><Field label="Time block, starts at"><When none="No time set" type="time" value={at} onChange={(e) => setAt(e.target.value)} /></Field></div>
       <div className="pick" role="group" aria-label="Quick estimates">{[2, 15, 25, 45, 90].map((n) => <button key={n} type="button" className="btn" style={{ padding: "0 16px" }} onClick={() => setEst(String(n))}>{duration(n)}</button>)}</div>
       {+est === 2 && <p className="hint">Two minutes? Doing it now is quicker than tracking it.</p>}
       </div><div className="group">

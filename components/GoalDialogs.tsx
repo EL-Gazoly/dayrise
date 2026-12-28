@@ -7,7 +7,7 @@ import { all, get, put, remove, uid } from "@/lib/store";
 import { act, close, toast } from "@/lib/ui";
 import { weekDays } from "./TaskDialog";
 import { CATEGORIES } from "./Goals";
-import { Field, IconButton, Modal, Pick } from "./ui";
+import { When, Field, IconButton, Modal, Pick } from "./ui";
 
 const num = (s: string) => (s.trim() === "" || !Number.isFinite(+s) ? undefined : +s);
 const str = (n?: number) => (n === undefined ? "" : String(n));
@@ -60,7 +60,7 @@ export function GoalDialog({ id, title }: { id?: string; title?: string }) {
       <About k={okr ? "okr" : "smart"} text />
       <Field label={okr ? "Objective" : "Goal"}><input data-focus required maxLength={200} autoComplete="off" placeholder={okr ? "Feel strong and rested" : "Run a 10K without stopping"} value={f.title} onChange={(e) => up({ title: e.target.value })} /></Field>
       <Field label="Why it matters" hint="You’ll read this on the days you don’t feel like it."><textarea style={{ minHeight: 64 }} value={f.why} onChange={(e) => up({ why: e.target.value })} /></Field>
-      <div className="g2"><Field label="Life area"><select value={f.area} onChange={(e) => up({ area: e.target.value })}><option value="">None</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="+">Add an area…</option></select></Field><Field label="Deadline"><input type="date" value={f.deadline} onChange={(e) => up({ deadline: e.target.value })} /></Field></div>
+      <div className="g2"><Field label="Life area"><select value={f.area} onChange={(e) => up({ area: e.target.value })}><option value="">None</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="+">Add an area…</option></select></Field><Field label="Deadline"><When none="No date set" type="date" value={f.deadline} onChange={(e) => up({ deadline: e.target.value })} /></Field></div>
       {f.area === "+" && <Field label="New area name"><input maxLength={40} value={f.newArea} onChange={(e) => up({ newArea: e.target.value })} /></Field>}
       <div className="pick" role="group" aria-label="Deadline shortcuts">{([["30 days", 30], ["90 days", 90], ["6 months", 182]] as const).map(([n, d]) => <button key={n} type="button" className="btn" onClick={() => up({ deadline: add(today(), d) })}>{n}</button>)}</div>
       {!okr && <fieldset className="f group"><legend style={{ padding: 0, marginBottom: 8 }}>Measure (optional)</legend><div className="g3"><Field label="Start"><input type="number" step="any" value={f.from} onChange={(e) => up({ from: e.target.value })} /></Field><Field label="Target"><input type="number" step="any" value={f.target} onChange={(e) => up({ target: e.target.value })} /></Field><Field label="Unit"><input maxLength={20} placeholder="km" value={f.unit} onChange={(e) => up({ unit: e.target.value })} /></Field></div></fieldset>}
@@ -76,7 +76,7 @@ export function MilestoneDialog({ id }: { id: string }) {
     <Modal title="Edit milestone" footer={<Foot save="Save" onDelete={() => { close(); act(() => remove(id), "Milestone deleted"); }} />}
       onSubmit={() => { if (!f.title.trim()) return; close(); act(() => put("ms", id, { title: f.title.trim(), due: validDate(f.due) ? f.due : undefined, target: num(f.target) || undefined, unit: f.unit.trim() || undefined })); }}>
       <Field label="Milestone"><input data-focus required maxLength={200} value={f.title} onChange={(e) => set({ ...f, title: e.target.value })} /></Field>
-      <Field label="Due"><input type="date" value={f.due} onChange={(e) => set({ ...f, due: e.target.value })} /></Field>
+      <Field label="Due"><When none="No date set" type="date" value={f.due} onChange={(e) => set({ ...f, due: e.target.value })} /></Field>
       <div className="g2"><Field label="Target number"><input type="number" step="any" value={f.target} onChange={(e) => set({ ...f, target: e.target.value })} /></Field><Field label="Unit"><input maxLength={20} value={f.unit} onChange={(e) => set({ ...f, unit: e.target.value })} /></Field></div>
     </Modal>
   );
