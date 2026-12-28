@@ -1,3 +1,4 @@
+import { EVENING, MORNING } from "./alerts";
 import { today } from "./dates";
 import { clean } from "./records";
 import type { Kind, KindMap, Rec, Settings } from "./types";
@@ -9,7 +10,7 @@ import type { Kind, KindMap, Rec, Settings } from "./types";
 const KEY = "dayrise-v1";
 const DEFAULTS = {
   theme: "auto" as "auto" | "light" | "dark", weekStart: 1, top3: true, dayFrom: 7, dayTo: 22, work: 25, short: 5, long: 15,
-  sound: true, remind: false, morning: "08:00", evening: "20:30",
+  sound: true, remind: false, morning: MORNING, evening: EVENING,
 };
 
 let recs: Record<string, Rec> = {};

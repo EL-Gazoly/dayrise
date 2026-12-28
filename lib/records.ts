@@ -13,7 +13,7 @@ export function clean(x: unknown): Rec | null {
   if (r.del || r.void) return r as unknown as Rec;
   const text = ["title", "notes", "tag", "name", "cue", "min", "if", "then", "why", "first", "unit", "cat", "note", "good", "adjust"];
   for (const f of text) if (f in r && typeof r[f] !== "string") r[f] = String(r[f] ?? "");
-  for (const f of ["est", "at", "ord", "pri", "from", "target", "current", "color", "rolled", "doneAt"])
+  for (const f of ["est", "at", "ord", "pri", "from", "target", "current", "color", "rolled", "doneAt", "remindAt"])
     if (f in r) { r[f] = Number(r[f]); if (!Number.isFinite(r[f] as number)) delete r[f]; }
   for (const f of ["deadline", "due", "end"]) if (f in r && !validDate(r[f])) delete r[f];
   for (const f of ["h", "plan", "eve", "skip"]) if (f in r && (typeof r[f] !== "object" || !r[f])) delete r[f];
