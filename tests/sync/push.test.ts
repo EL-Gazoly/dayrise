@@ -5,7 +5,7 @@ let db: Awaited<ReturnType<typeof openDb>>;
 const { queue, sendPush } = vi.hoisted(() => ({ queue: vi.fn(), sendPush: vi.fn() }));
 vi.mock("@/lib/server/db", () => ({ db: () => db }));
 vi.mock("@vercel/queue", () => ({ send: queue, handleCallback: (f: unknown) => f }));
-vi.mock("web-push", () => ({ default: { sendNotification: sendPush } }));
+vi.mock("web-push", () => ({ sendNotification: sendPush }));
 import { GET as daily } from "@/app/api/push/daily/route";
 import { deliver, focus, plan, subscribe } from "@/lib/server/alerts";
 import { sync } from "@/lib/server/sync";

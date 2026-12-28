@@ -99,12 +99,12 @@ export function leftovers(): Task[] {
 export const rollOver = (list: Task[]) =>
   list.forEach((t) => setTask(t.id, { date: today(), rolled: (t.rolled ?? 0) + 1, top: undefined, ...(t.series ? {} : { at: undefined }) }));
 
-export type NewTask = Content & { rule?: RuleInput; status?: Status; top?: boolean };
+export type NewTask = Content & { rule?: RuleInput; status?: Status; top?: boolean; remindAt?: number };
 export function createTask(date: DateKey, o: NewTask): string {
-  const { rule, status = "todo", top, ...c } = o;
+  const { rule, status = "todo", top, remindAt, ...c } = o;
   if (!rule) {
     const id = uid();
-    put("task", id, { date, status, ord: newOrd(), top: top || undefined, ...c, doneAt: status === "done" ? Date.now() : undefined });
+    put("task", id, { date, status, ord: newOrd(), top: top || undefined, remindAt, ...c, doneAt: status === "done" ? Date.now() : undefined });
     return id;
   }
   const sid = uid();
@@ -112,6 +112,7 @@ export function createTask(date: DateKey, o: NewTask): string {
   const id = occId(sid, date);
   if (taskById(id)) {
     if (top) setTask(id, { top: true });
+    if (remindAt) setTask(id, { remindAt });
     if (status !== "todo") setStatus(id, status);
   }
   return id;

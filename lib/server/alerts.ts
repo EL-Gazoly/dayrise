@@ -1,6 +1,6 @@
 import "server-only";
 import { send as enqueue } from "@vercel/queue";
-import webpush from "web-push";
+import { sendNotification } from "web-push";
 import { alertsBetween } from "../alerts";
 import type { Rec } from "../types";
 import type { Db } from "./db";
@@ -29,7 +29,7 @@ export async function send(db: Db, user: string, note: { title: string; body: st
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || "dayrise.app";
   const done = await Promise.all(rows.map(async (s) => {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(note),
+      await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(note),
         { TTL: 600, urgency: "high", timeout: 10000, vapidDetails: { subject: "https://" + host, publicKey: key, privateKey: process.env.VAPID_PRIVATE_KEY! } });
       return 1;
     } catch (e) {

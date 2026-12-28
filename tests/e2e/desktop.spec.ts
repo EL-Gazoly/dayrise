@@ -230,3 +230,14 @@ test("an info mark explains a method, also on top of another dialog", async ({ p
   await page.keyboard.press("Escape"); await expect(page.getByRole("dialog", { name: "Pomodoro focus rounds" })).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Focus" })).toBeVisible();
 });
+
+test("a reminder can be set on a task and is kept", async ({ page }) => {
+  await start(page);
+  await quickAdd(page, "Call the bank");
+  await card(page, "Call the bank").click();
+  await page.getByLabel("Remind me").fill("2026-03-12T18:00");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.reload();
+  await card(page, "Call the bank").click();
+  await expect(page.getByLabel("Remind me")).toHaveValue("2026-03-12T18:00");
+});

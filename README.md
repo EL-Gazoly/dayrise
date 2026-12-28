@@ -31,6 +31,17 @@ Never give these names a `NEXT_PUBLIC_` prefix: that would put them in the brows
 
 Changing `APP_PASSCODE` or `SESSION_SECRET` (and redeploying) signs every device out. After restoring Neon to an earlier point in time, run `update sync_state set epoch = gen_random_uuid();` so every device sends its data again.
 
+## Notifications when the app is closed
+
+Needs sync (above). A device opts in with Settings, Notify me.
+
+1. Run `npx web-push generate-vapid-keys`.
+2. In Vercel, add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `CRON_SECRET` (any long random text), marked sensitive.
+3. Run `db/schema.sql` again in Neon's SQL Editor. It adds three tables and changes nothing else.
+4. Deploy again.
+
+Alerts are queued with Vercel Queues up to two days ahead and checked again before sending. A daily cron job tops the queue up.
+
 ## Test
 
 ```bash
@@ -54,7 +65,8 @@ TEST_DATABASE_URL="postgresql://…" npm run test:e2e
 | `lib/store.ts` | Records, undo, localStorage with an IndexedDB mirror, import and export |
 | `lib/sync.ts` | When to sync, retries, unlocking and locking |
 | `lib/server/` | Database pool, passcode and sessions, saving and reading changes. Can't be imported by browser code. |
-| `app/api/` | `session` (unlock, lock) and `sync` (send and fetch changes) |
+| `app/api/` | `session` (unlock, lock), `sync` (send and fetch changes), `push` and `queue/alerts` (notifications) |
+| `lib/alerts.ts` | When to alert, used by the app and the server |
 | `db/schema.sql` | Tables, safe to run again |
 | `lib/model.ts` | Boards, repeats, rollover, streaks, goal progress, quick-add parsing |
 | `lib/actions.ts` | What a drop, tick or freeze does |

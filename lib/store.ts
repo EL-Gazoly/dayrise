@@ -38,6 +38,8 @@ export function memo<T>(name: string, f: () => T): T {
 }
 export const all = <K extends Kind>(kind: K): KindMap[K][] =>
   memo("all:" + kind, () => Object.values(recs).filter((r) => r.k === kind && live(r)) as KindMap[K][]);
+/** Every record of a kind, deleted ones included. */
+export const records = <K extends Kind>(kind: K): KindMap[K][] => Object.values(recs).filter((r) => r.k === kind) as KindMap[K][];
 export const settings = () => ({ ...DEFAULTS, ...(get("settings", "settings") as Partial<Settings> | undefined) });
 export const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 export const getVersion = () => version;
