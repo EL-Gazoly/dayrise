@@ -23,12 +23,21 @@ function badge() {
   const n = settings().remind ? tasksOn(today()).filter((t) => t.status !== "done").length : 0;
   void (n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch(() => {});
 }
-/** iOS draws the keyboard over the page; --kb is how much of the page it hides. */
+/** iOS draws the keyboard over the page and may also pan the page up. --vvh is the height still in view and --kb is what is
+    hidden under it, so a sheet can fit the space exactly. `data-kb` is set while the keyboard is up. */
 function watchKeyboard() {
   const vv = window.visualViewport;
   if (!vv) return () => {};
   const root = document.documentElement;
-  const measure = () => root.style.setProperty("--kb", (vv.scale > 1.01 ? 0 : Math.max(0, Math.round(root.clientHeight - vv.height - vv.offsetTop))) + "px");
+  const measure = () => {
+    if (vv.scale > 1.01) return; // pinch zoom is not a keyboard
+    const up = root.clientHeight - vv.height > 150, was = "kb" in root.dataset;
+    root.style.setProperty("--vvh", Math.round(vv.height) + "px");
+    root.style.setProperty("--kb", Math.max(0, Math.round(root.clientHeight - vv.height - vv.offsetTop)) + "px");
+    if (up) root.dataset.kb = ""; else delete root.dataset.kb;
+    // A field low in a sheet would otherwise be left behind the keyboard.
+    if (up && !was) requestAnimationFrame(() => (document.activeElement?.closest(".db") ? document.activeElement.scrollIntoView({ block: "nearest" }) : undefined));
+  };
   vv.addEventListener("resize", measure); vv.addEventListener("scroll", measure);
   return () => { vv.removeEventListener("resize", measure); vv.removeEventListener("scroll", measure); };
 }

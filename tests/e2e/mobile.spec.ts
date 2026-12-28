@@ -42,3 +42,21 @@ test("no view scrolls sideways", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${r} at ${width}`).toBeLessThanOrEqual(width);
   }
 });
+
+test("with the keyboard up, a sheet fits what is left of the screen", async ({ page }) => {
+  // A stand-in for iOS, which shrinks only the visual viewport and may pan it.
+  await page.addInitScript(() => {
+    const vv = Object.assign(new EventTarget(), { height: innerHeight, offsetTop: 0, scale: 1 });
+    Object.defineProperty(window, "visualViewport", { value: vv });
+  });
+  await page.goto("/"); await page.getByRole("button", { name: "Start empty" }).click(); await expect(page.locator("dialog")).toHaveCount(0);
+  await page.locator("#fab").click(); await expect(page.locator("#title")).toBeFocused();
+  for (const panned of [false, true]) {
+    const see = await page.evaluate((panned) => {
+      const vv = window.visualViewport as unknown as { height: number; offsetTop: number }, full = document.documentElement.clientHeight;
+      vv.height = full - 340; vv.offsetTop = panned ? 340 : 0; (vv as unknown as EventTarget).dispatchEvent(new Event("resize"));
+      return { top: vv.offsetTop, bottom: vv.offsetTop + vv.height };
+    }, panned);
+    for (const part of [".dh", "#title", ".df"]) await expect.poll(async () => { const b = (await page.locator("dialog " + part).boundingBox())!; return b.y >= see.top && b.y + b.height <= see.bottom + 1; }, { message: `${part}, panned ${panned}` }).toBe(true);
+  }
+});

@@ -84,13 +84,15 @@ export function Modal({ title, children, footer, onSubmit, dismissable = true, o
     if (!here) { d.setAttribute("open", ""); d.inert = true; return; }
     const back = document.activeElement as HTMLElement | null;
     if (!d.open) d.showModal();
-    d.querySelector<HTMLElement>("[data-focus]")?.focus();
+    // Without preventScroll iOS pans the whole page to chase a field that is still sliding in.
+    d.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
     return () => { d.close(); if (back?.isConnected) back.focus({ preventScroll: true }); };
   }, [here]);
   const away = sheet ? { y: "100%" } : { opacity: 0, y: 16, scale: 0.96 };
   return (<>
     <motion.div className="scrim" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
-    <motion.dialog ref={ref} className={className} initial={away} animate={sheet ? { y: 0 } : { opacity: 1, y: 0, scale: 1 }} exit={{ ...away, transition: { duration: 0.18, ease: "easeIn" } }} transition={SPRING} aria-label={title} onCancel={(e) => { e.preventDefault(); if (dismissable) onClose(); }}
+    {/* A sheet rises only a little way: iOS opens the keyboard from where the field is at this moment. */}
+    <motion.dialog ref={ref} className={className} initial={sheet ? { y: 48, opacity: 0 } : away} animate={sheet ? { y: 0, opacity: 1 } : { opacity: 1, y: 0, scale: 1 }} exit={{ ...away, transition: { duration: 0.18, ease: "easeIn" } }} transition={SPRING} aria-label={title} onCancel={(e) => { e.preventDefault(); if (dismissable) onClose(); }}
       // Chrome closes a dialog itself on a second Escape in a row, without a cancel we can stop.
       onClose={(e) => { if (!here || e.currentTarget.open) return; if (dismissable) onClose(); else e.currentTarget.showModal(); }}>
       <form noValidate={false} onSubmit={(e) => { e.preventDefault(); onSubmit?.(); }}>

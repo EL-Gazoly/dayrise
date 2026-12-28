@@ -63,7 +63,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
     <Modal title={t ? "Edit task" : "New task"} onSubmit={save} footer={asking && t ? (
       <><span className="left" style={{ alignSelf: "center" }}>Remove which?</span><button type="button" className="btn" onClick={del}>Just this day</button><button type="button" className="btn" onClick={() => { close(); act(() => m.stopSeries(t), "Stopped repeating. Earlier days are kept."); }}>This and later days</button></>
     ) : <>{t && <button type="button" className="btn warn left" onClick={del}>Delete</button>}<button type="button" className="btn" onClick={close}>Cancel</button><button className="btn go">{t ? "Save" : "Add task"}</button></>}>
-      <input id="title" className="big" data-focus required maxLength={300} autoComplete="off" aria-label="Title" placeholder="What needs doing?" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input enterKeyHint="done" id="title" className="big" data-focus required maxLength={300} autoComplete="off" aria-label="Title" placeholder="What needs doing?" value={title} onChange={(e) => setTitle(e.target.value)} />
       {t?.series && <Pick name="scope" legend="Change" options={[["all", "This and later days"], ["one", "Just this day"]]} value={scope} onChange={setScope} />}
       <div className="group">
       <div className="g2"><Field label="Date"><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></Field>

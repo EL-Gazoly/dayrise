@@ -428,10 +428,14 @@ kbd{font:600 14px var(--body);background:var(--well);border:1px solid var(--line
   .matrix{gap:8px}.matrix .play,.matrix .grip{display:none}.quad{padding:12px 8px}.matrix .chk{width:36px}
   .g2{grid-template-columns:minmax(0,1fr)}
   .g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:32px 32px 0 0;bottom:var(--kb,0px);max-height:calc(100dvh - 12px - max(12px,env(safe-area-inset-top,0px)) - var(--kb,0px));overflow-x:hidden}
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:32px 32px 0 0;bottom:var(--kb,0px);max-height:calc(var(--vvh,100dvh) - max(12px,env(safe-area-inset-top,0px)) - 4px);overflow-x:hidden}
   .seg button,.seg a{padding:0 12px}
   .wk{justify-content:space-between;gap:2px}
   .wk button,.wk span.d{width:auto;flex:1;min-width:0}
+  html:has(dialog[open]){overflow:hidden}
+  /* With the keyboard up there is no home bar to clear, and every line counts. */
+  html[data-kb] .df{padding:8px 16px}html[data-kb] .dh{padding-top:8px;padding-bottom:0}
+  html[data-kb] :is(#nav,#fab,#pill){display:none}
   .db{padding-inline:16px}.df{padding:8px 16px calc(12px + env(safe-area-inset-bottom,0px))}.dh{padding-left:16px}
   .dragging #dock{display:flex}
 }
