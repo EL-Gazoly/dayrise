@@ -1,7 +1,7 @@
 import type { DateKey } from "./dates";
 
 export type Status = "todo" | "doing" | "done";
-export type Rule = { from: DateKey; type: "daily" | "weekdays" | "weekly" | "custom" | "every"; days?: number[];
+export type Rule = { from: DateKey; type: "daily" | "weekdays" | "weekly" | "custom" | "every" | "monthly" | "yearly"; days?: number[];
   /** For "every": a day in this many, counted from `from` */
   every?: number };
 export type RuleInput = Omit<Rule, "from">;
@@ -23,6 +23,8 @@ export interface Content {
   at?: number;
   /** For something done several times a day: each time, minutes from midnight. Replaces `at`. */
   times?: number[];
+  /** Reminder on a repeating task: minutes from midnight, on each day it falls on */
+  bell?: number;
   goal?: string;
   ms?: string;
   ord?: number;
@@ -66,6 +68,8 @@ export interface Habit extends Base {
   if?: string;
   then?: string;
   days: number[];
+  /** Reminder, minutes from midnight */
+  bell?: number;
   start: DateKey;
   end?: DateKey;
   goal?: string;

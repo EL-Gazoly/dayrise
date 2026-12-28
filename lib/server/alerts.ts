@@ -48,7 +48,7 @@ async function zone(db: Db, user: string) {
   return rows[0]?.tz ?? null;
 }
 async function planner(db: Db, user: string) {
-  const { rows } = await db.query<{ data: Rec }>("select data from records where user_id = $1 and kind in ('task', 'series', 'day', 'settings')", [user]);
+  const { rows } = await db.query<{ data: Rec }>("select data from records where user_id = $1 and kind in ('task', 'series', 'day', 'settings', 'habit', 'mark', 'goal', 'ms')", [user]);
   return rows.map((r) => r.data);
 }
 const queue = (msg: Msg, now: number) => {

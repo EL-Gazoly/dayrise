@@ -8,7 +8,7 @@ import * as m from "@/lib/model";
 import { get, settings } from "@/lib/store";
 import { act, go, goDate, open, setUI, toast } from "@/lib/ui";
 import { startFocus } from "@/lib/focus";
-import type { Habit, Task } from "@/lib/types";
+import type { Habit, RuleInput, Task } from "@/lib/types";
 import { Check, Icon, IconButton, Links, Pill, plural, SPRING, useSlide, useUI } from "./ui";
 import { dropping, HOUR } from "./useDrag";
 import { About } from "./About";
@@ -126,7 +126,7 @@ function Prompt({ date }: { date: string }) {
   );
   if (left.length && !skip.roll) {
     const from = left.every((t) => t.date === add(date, -1)) ? "yesterday" : "earlier days";
-    return bar("roll", `${plural(left.length, "unfinished task")} from ${from}: ${left.slice(0, 3).map((t) => t.title).join(", ")}${left.length > 3 ? "…" : ""}`, "Move to today", () => act(() => m.rollOver(left), `Moved ${plural(left.length, "task")} to today`));
+    return bar("roll", `${plural(left.length, "unfinished task")} from ${from}: ${left.slice(0, 3).map((t) => shortText(t.title)).join(", ")}${left.length > 3 ? "…" : ""}`, "Move to today", () => act(() => m.rollOver(left), `Moved ${plural(left.length, "task")} to today`));
   }
   if (week && !skip.review) return bar("review", "Ten minutes to look back on the week and pick a focus for the next one?", "Start weekly review", () => { setUI({ review: week }); go("review"); });
   if (now >= (fromHM(c.evening) ?? 1230) && !eve && !skip.eve) return bar("eve", "Two minutes to note what went well and clear your head for tomorrow?", "Reflect", () => open({ type: "reflect", date }));
@@ -170,6 +170,7 @@ function Column({ zone, title, tasks, empty, children }: { zone: string; title: 
     </section>
   );
 }
+const ruleText = (r: RuleInput) => ({ daily: "every day", weekdays: "every weekday", weekly: "weekly", custom: "on chosen days", every: `every ${r.every} days`, monthly: "every month", yearly: "every year" })[r.type];
 function Board({ date, tasks }: { date: string; tasks: Task[] }) {
   // Follows the board's filter; otherwise the last choice stays for the next task.
   const chosen = useUI().area, filter = get("area", chosen) ? chosen : "", [profile, setProfile] = useState(filter), [was, setWas] = useState(filter);
@@ -193,7 +194,7 @@ function Board({ date, tasks }: { date: string; tasks: Task[] }) {
             const o = m.parseQuick(s), into = o.area ?? (get("area", profile)?.id);
             act(() => m.createTask(date, { ...o, area: into }));
             const hidden = filter && into !== filter ? `Added to ${get("area", into)?.name ?? "no profile"}` : "";
-            const repeats = o.rule ? `Repeats ${o.rule.type === "daily" ? "every day" : o.rule.type === "weekdays" ? "every weekday" : o.rule.type === "every" ? `every ${o.rule.every} days` : o.rule.type === "custom" ? "on chosen days" : "weekly"}` : "";
+            const repeats = o.rule ? `Repeats ${ruleText(o.rule)}` : "";
             if (hidden || repeats) toast([hidden, repeats].filter(Boolean).join(". "), { undo: true });
           }}>
             {m.areas().length > 0 && <select aria-label="Profile for the new task" value={get("area", profile) ? profile : ""} onChange={(e) => setProfile(e.target.value)}><option value="">No profile</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
@@ -231,7 +232,7 @@ function layout(tasks: Task[]) {
   return out;
 }
 function TimeBlocks({ date, tasks }: { date: string; tasks: Task[] }) {
-  const c = settings(), on = tasks.filter((t) => t.at !== undefined).sort((a, b) => a.at! - b.at!), off = tasks.filter((t) => t.at === undefined && t.status !== "done");
+  const c = settings(), on = tasks.flatMap((t) => (t.times?.length ? t.times.map((at) => ({ ...t, at })) : t.at !== undefined ? [t] : [])).sort((a, b) => a.at! - b.at!), off = tasks.filter((t) => t.at === undefined && !t.times?.length && t.status !== "done");
   let from = c.dayFrom, to = Math.max(c.dayTo, from + 1);
   for (const t of on) { from = Math.min(from, Math.floor(t.at! / 60)); to = Math.max(to, Math.min(24, Math.ceil((t.at! + (t.est ?? 30)) / 60))); }
   const y = (min: number) => ((min - from * 60) / 60) * HOUR, total = on.reduce((s, t) => s + (t.est ?? 30), 0), now = nowMin();
@@ -244,12 +245,13 @@ function TimeBlocks({ date, tasks }: { date: string; tasks: Task[] }) {
         {Array.from({ length: to - from }, (_, i) => (
           <button key={i} type="button" className="hr" style={{ top: i * HOUR }} aria-label={`Add at ${clock((from + i) * 60)}`} onClick={() => open({ type: "task", date, preset: { at: (from + i) * 60 } })}><span>{clock((from + i) * 60)}</span></button>
         ))}
-        {layout(on).map(({ t, col, of }) => (
-          <div key={t.id} className={`blk ${t.status === "done" ? "done" : ""}`} data-card={t.id} style={{ top: y(t.at!), height: Math.max(26, ((t.est ?? 30) / 60) * HOUR), left: `${(col / of) * 100}%`, width: `${100 / of}%` }}>
+        {layout(on).map(({ t, col, of }) => { const dose = !!t.times?.length, isDone = t.status === "done" || (dose && !!t.ticks?.includes(t.at!)); return (
+          <div key={t.id + t.at} className={`blk ${isDone ? "done" : ""}`} data-card={t.id} style={{ top: y(t.at!), height: Math.max(26, ((t.est ?? 30) / 60) * HOUR), left: `${(col / of) * 100}%`, width: `${100 / of}%` }}>
+            <button type="button" className="bt" aria-pressed={isDone} aria-label={`Done: ${t.title}${dose ? `, ${clock(t.at!)}` : ""}`} onClick={(e) => (dose ? tickTime(t, t.at!, { x: e.clientX, y: e.clientY }) : changeStatus(t, isDone ? "todo" : "done", { x: e.clientX, y: e.clientY }))}><i><Icon n="check" /></i></button>
             <button type="button" className="t" onClick={() => open({ type: "task", id: t.id })} onKeyDown={(e) => moveByKey(e, t)}>{shortText(t.title)}{(t.est ?? 30) >= 45 && <small>{clock(t.at!)}, {duration(t.est ?? 30)}</small>}</button>
             <span className="grip" aria-hidden="true"><Icon n="grip" /></span>
           </div>
-        ))}
+        ); })}
         {date === today() && now >= from * 60 && now <= to * 60 && <div className="now" style={{ top: y(now) }} />}
       </div>
     </div>

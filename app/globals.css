@@ -526,3 +526,10 @@ dialog.about::backdrop{background:#0a0e2a59}
 .card .links{width:100%;padding:0 12px 12px}
 .linked{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .links a{display:inline-flex;align-items:center;min-height:40px;max-width:100%;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:var(--t2);font-weight:600;text-decoration:underline;overflow-wrap:anywhere}
+
+/* Tick inside a time block. The whole left edge is the target; the circle stays small on short blocks. */
+.blk .bt{width:40px;flex:none;display:grid;justify-items:center;align-content:start;padding-top:2px}
+.blk .bt i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;color:transparent}
+.blk .bt svg{width:11px;height:11px;stroke-width:3.6}
+.blk .bt[aria-pressed=true] i{background:var(--act);border-color:var(--act);color:var(--onact)}
+.blk .bt+.t{padding-left:0}

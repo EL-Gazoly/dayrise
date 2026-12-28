@@ -1,11 +1,11 @@
-import { add, between, dow, today, weekStartOf, type DateKey } from "./dates";
+import { add, between, dow, key, today, weekStartOf, type DateKey } from "./dates";
 import { occId, occurs, ruleAt } from "./repeat";
 import { all, get, memo, put, raw, remove, settings, uid } from "./store";
 import type { Area, Content, Day, Goal, Habit, Mark, Milestone, Rule, RuleInput, Series, Status, Task, TaskRec } from "./types";
 
 export { occId, occurs, ruleAt };
 
-const CONTENT = ["title", "notes", "pri", "est", "area", "tag", "subs", "urgent", "imp", "at", "times", "goal", "ms", "ord"] as const;
+const CONTENT = ["title", "notes", "pri", "est", "area", "tag", "subs", "urgent", "imp", "at", "times", "bell", "goal", "ms", "ord"] as const;
 const EDITABLE = CONTENT.filter((f) => f !== "ord");
 const content = (o: Partial<Content>) =>
   Object.fromEntries(CONTENT.filter((f) => o[f] !== undefined).map((f) => [f, o[f]])) as unknown as Content;
@@ -18,7 +18,7 @@ const parseOcc = (id: string) => {
 function hydrate(r: TaskRec): Task {
   const s = r.series ? get("series", r.series) : undefined;
   const t = { title: "Untitled", ...(s ? content(s) : {}), ...r, ...(s ? { repeat: ruleAt(s, r.date) } : {}) } as Task;
-  if (t.at !== undefined && t.at < 0) delete t.at; // "no time on this day" for a repeat that normally has one
+  if (t.at !== undefined && t.at < 0) delete t.at; if (t.bell !== undefined && t.bell < 0) delete t.bell; // "no time on this day" for a repeat that normally has one
   return t;
 }
 const byDate = () => memo("byDate", () => {
@@ -45,6 +45,10 @@ export function taskById(id: string): Task | undefined {
   return o ? tasksOn(o.date).find((t) => t.id === id) : undefined;
 }
 export function setTask(id: string, patch: Partial<TaskRec>) {
+  if (patch.date && !("remindAt" in patch)) { // a reminder for the day itself moves along
+    const t = taskById(id), at = t?.remindAt ? new Date(t.remindAt) : undefined;
+    if (t && at && key(at) === t.date) { at.setDate(at.getDate() + between(t.date, patch.date)); patch = { ...patch, remindAt: at.getTime() }; }
+  }
   // Ticks belong to the day they were made on.
   const was = patch.date ? taskById(id) : undefined;
   if (was?.times?.length && was.date !== patch.date) patch = { ...patch, ticks: undefined, ...(was.status === "done" ? { status: "todo" as const, doneAt: undefined } : {}) };
@@ -128,16 +132,16 @@ export function leftovers(): Task[] {
 export const rollOver = (list: Task[]) =>
   list.forEach((t) => setTask(t.id, { date: today(), rolled: (t.rolled ?? 0) + 1, top: undefined, ticks: undefined, ...(t.series ? {} : { at: undefined }) }));
 
-export type NewTask = Content & { rule?: RuleInput; status?: Status; top?: boolean; remindAt?: number };
+export type NewTask = Content & { rule?: RuleInput; status?: Status; top?: boolean; remindAt?: number; end?: DateKey };
 export function createTask(date: DateKey, o: NewTask): string {
-  const { rule, status = "todo", top, remindAt, ...c } = o;
+  const { rule, status = "todo", top, remindAt, end, ...c } = o;
   if (!rule) {
     const id = uid();
     put("task", id, { date, status, ord: newOrd(), top: top || undefined, remindAt, ...c, doneAt: status === "done" ? Date.now() : undefined });
     return id;
   }
   const sid = uid();
-  put("series", sid, { ord: newOrd(), ...c, rules: [{ from: date, ...rule }] });
+  put("series", sid, { ord: newOrd(), ...c, rules: [{ from: date, ...rule }], end });
   const id = occId(sid, date);
   if (taskById(id)) {
     if (top) setTask(id, { top: true });
@@ -149,8 +153,8 @@ export function createTask(date: DateKey, o: NewTask): string {
   }
   return id;
 }
-/** Edits this and later repeats. Earlier days keep the schedule they had. */
-export function editSeries(t: Task, c: Content, rule?: RuleInput) {
+/** Edits this and later repeats. Earlier days keep the schedule they had. `end` null means no end; left out, it stays. */
+export function editSeries(t: Task, c: Content, rule?: RuleInput, end?: DateKey | null) {
   const s = get("series", t.series);
   if (!s) return;
   const blank = Object.fromEntries(EDITABLE.map((f) => [f, undefined]));
@@ -165,13 +169,14 @@ export function editSeries(t: Task, c: Content, rule?: RuleInput) {
   const same = now && now.type === rule.type && String(now.days ?? "") === String(rule.days ?? "") && now.every === rule.every;
   put("series", s.id, {
     ...blank, ...content({ ...c, ord: undefined }), subs: c.subs?.map(({ id, t }) => ({ id, t })),
+    ...(end === undefined ? {} : { end: end ?? undefined }),
     ...(same ? {} : { rules: [...s.rules.filter((r) => r.from < t.date), { from: t.date, ...rule }] }),
   });
   const ticked = c.subs?.some((x) => x.d);
   if (get("task", t.id) || ticked) setTask(t.id, { ...blank, subs: ticked ? c.subs : undefined });
-  if (!same) {
+  if (!same || end) {
     const next = get("series", s.id)!;
-    later().filter((x) => x.status === "todo" && !occurs(next, x.date)).forEach((x) => remove(x.id));
+    later().filter((x) => (x.status === "todo" || (end && x.date > end && x.status !== "done")) && !occurs(next, x.date)).forEach((x) => remove(x.id));
   }
 }
 export function stopSeries(t: Task) {
@@ -337,6 +342,11 @@ export function parseQuick(text: string): NewTask {
     if (n < 1 || n > 365) return false;
     o.rule = n === 1 ? { type: "daily" } : { type: "every", every: n };
   });
+  cut(/(^|\s)every\s+(month|year|(?:other|\d{1,2})\s+weeks?)\s*$/i, (m) => {
+    const w = m[2].toLowerCase(), n = w.startsWith("other") ? 2 : parseInt(w);
+    if (w !== "month" && w !== "year" && (n < 1 || n > 52)) return false;
+    o.rule = w === "month" ? { type: "monthly" } : w === "year" ? { type: "yearly" } : { type: "every", every: n * 7 };
+  });
   cut(/(^|\s)every other day\s*$/i, () => { o.rule = { type: "every", every: 2 }; });
   cut(/(^|\s)every\s+(day|weekday|sun(?:day)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?)\s*$/i, (m) => {
     const w = m[2].toLowerCase();
@@ -346,12 +356,14 @@ export function parseQuick(text: string): NewTask {
     const a = areas().find((x) => x.name.toLowerCase() === m[2].toLowerCase());
     if (a) o.area = a.id; else o.tag = m[2];
   });
-  cut(/(^|\s)@(\d{1,2})(?::(\d\d))?(am|pm)?(?=\s|$)/i, (m) => {
+  const ats = new Set<number>();
+  cut(/(^|\s)@(\d{1,2})(?::(\d\d))?(am|pm)?(?=\s|$)/gi, (m) => {
     let H = +m[2]; const M = +(m[3] ?? 0);
     if (m[4]) H = (H % 12) + (/pm/i.test(m[4]) ? 12 : 0);
     if (H > 23 || M > 59) return false;
-    o.at = H * 60 + M;
+    ats.add(H * 60 + M);
   });
+  if (ats.size > 1) o.times = [...ats].sort((a, b) => a - b).slice(0, 12); else if (ats.size) [o.at] = ats;
   cut(/(^|\s)(\d+(?:\.\d+)?)\s?(m|mins?|h|hrs?)(?=\s|$)/i, (m) => { o.est = Math.min(1440, Math.round(+m[2] * (/^h/i.test(m[3]) ? 60 : 1))); });
   cut(/(^|\s)(!{1,3})(?=\s|$)/, (m) => { o.pri = m[2].length; });
   o.title = s.replace(/\s+/g, " ").trim() || text.trim();

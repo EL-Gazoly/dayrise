@@ -127,3 +127,21 @@ test("steps are ticked on the task itself, and a long address becomes a short li
   await expect(c).toContainText("1 of 1 steps");
   await expect(c.getByRole("link")).toHaveCount(2);
 });
+
+test("a repeating task is reminded at a time, can end, and is ticked in Time blocks", async ({ page }) => {
+  await start(page); await quickAdd(page, "Pill @8 @20 every day");
+  await card(page, "Pill").locator(".t").click();
+  await expect(page.getByLabel("Remind me")).toHaveAttribute("type", "time");
+  await page.getByLabel("Remind me").fill("07:30"); await page.getByLabel("Ends on").fill("2020-01-01");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("dialog")).toBeVisible(); // it cannot end before it starts
+  await page.getByLabel("Ends on").fill("2099-01-01"); await page.getByRole("button", { name: "Save" }).click();
+  await card(page, "Pill").locator(".t").click();
+  await expect(page.getByLabel("Remind me")).toHaveValue("07:30"); await expect(page.getByLabel("Ends on")).toHaveValue("2099-01-01");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Time blocks" }).click();
+  await expect(page.locator(".blk")).toHaveCount(2);
+  await page.locator(".blk .bt").first().click();
+  await expect(page.locator(".blk .bt").first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".blk .bt").nth(1)).toHaveAttribute("aria-pressed", "false");
+});

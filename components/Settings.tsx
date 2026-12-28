@@ -125,6 +125,6 @@ const KEYS = [["N", "New task"], ["A", "Type in the quick-add box"], ["[ and ]",
 export const HelpDialog = () => (
   <Modal title="Keyboard shortcuts" footer={<button type="button" className="btn go" data-focus onClick={close}>Close</button>}>
     <ul>{KEYS.map(([k, d]) => <li key={k} className="row" style={{ justifyContent: "space-between", minHeight: 40 }}><span>{d}</span><kbd>{k}</kbd></li>)}</ul>
-    <p className="hint">Quick add understands <b>15m</b>, <b>@14:30</b>, <b>!!</b>, <b>#home</b> and <b>every weekday</b>.</p>
+    <p className="hint">Quick add understands <b>15m</b>, <b>@14:30</b>, <b>!!</b>, <b>#home</b>, <b>every weekday</b>, <b>every 3 days</b> and <b>every month</b>. Several times, like <b>@8 @14 @20</b>, make a task you tick each time.</p>
   </Modal>
 );

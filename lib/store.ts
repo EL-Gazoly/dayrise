@@ -125,7 +125,7 @@ export const eraseAll = () => importJSON(JSON.stringify({ app: "dayrise", recs: 
  */
 interface SyncMeta { epoch: string | null; cursor: number; acked: Record<string, number>; v?: number }
 /** Raise when records gain something an older app would drop: each device then fetches everything once more. */
-const DATA = 2;
+const DATA = 3;
 const noMeta = (): SyncMeta => ({ epoch: null, cursor: 0, acked: {}, v: DATA });
 let meta = noMeta();
 export const syncPoint = () => ({ epoch: meta.epoch, cursor: meta.cursor });
