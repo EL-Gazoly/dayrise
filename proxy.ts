@@ -7,10 +7,10 @@ export default function proxy(req: NextRequest) {
   if (!auth) return NextResponse.next();
   return auth.middleware({
     loginUrl: "/",
-    publicRoutes: ["/", "/api/session", "/api/sync"],
+    publicRoutes: ["/", "/api/session", "/api/sync", "/api/push", "/api/push/test", "/api/push/focus", "/api/push/daily"],
   })(req);
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|.*\\.(?:png|svg)$).*)"],
+  matcher: ["/((?!api/queue|_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|.*\\.(?:png|svg)$).*)"],
 };

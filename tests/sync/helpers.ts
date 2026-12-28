@@ -21,7 +21,7 @@ export async function openDb(): Promise<Db & { end(): Promise<void> }> {
   await lite.exec(schema);
   return { query: (t, p) => lite.query(t, p as unknown[]) as never, end: () => lite.close() };
 }
-export const empty = async (db: Db) => { for (const t of ["records", "sync_state", "login_attempts"]) await db.query(`delete from ${t}`); };
+export const empty = async (db: Db) => { for (const t of ["records", "sync_state", "login_attempts", "push_subscriptions", "alerts", "focus_alerts"]) await db.query(`delete from ${t}`); };
 
 export const PASSCODE = "correct horse battery";
 export const setEnv = () => { vi.stubEnv("DATABASE_URL", "postgres://unused"); vi.stubEnv("APP_PASSCODE", PASSCODE); vi.stubEnv("SESSION_SECRET", "s".repeat(44)); vi.stubEnv("NEON_AUTH_BASE_URL", ""); vi.stubEnv("NEON_AUTH_COOKIE_SECRET", ""); };
