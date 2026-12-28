@@ -23,7 +23,7 @@ export function useDrag() {
     const down = (e: PointerEvent) => {
       if (source || e.button || !e.isPrimary) return;
       const t = e.target as Element, card = t.closest<HTMLElement>("[data-card]");
-      if (!card || t.closest(".chk,.play,input")) return;
+      if (!card || t.closest(".chk,.play,.doses,input")) return;
       source = card; id = card.dataset.card!; pointer = e.pointerId; touch = e.pointerType === "touch"; grip = !!t.closest(".grip");
       x0 = x = e.clientX; y0 = y = e.clientY;
       if (touch && !grip) press = setTimeout(begin, 260);

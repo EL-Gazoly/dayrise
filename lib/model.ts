@@ -5,7 +5,7 @@ import type { Area, Content, Day, Goal, Habit, Mark, Milestone, Rule, RuleInput,
 
 export { occId, occurs, ruleAt };
 
-const CONTENT = ["title", "notes", "pri", "est", "area", "tag", "subs", "urgent", "imp", "at", "goal", "ms", "ord"] as const;
+const CONTENT = ["title", "notes", "pri", "est", "area", "tag", "subs", "urgent", "imp", "at", "times", "goal", "ms", "ord"] as const;
 const EDITABLE = CONTENT.filter((f) => f !== "ord");
 const content = (o: Partial<Content>) =>
   Object.fromEntries(CONTENT.filter((f) => o[f] !== undefined).map((f) => [f, o[f]])) as unknown as Content;
@@ -45,13 +45,37 @@ export function taskById(id: string): Task | undefined {
   return o ? tasksOn(o.date).find((t) => t.id === id) : undefined;
 }
 export function setTask(id: string, patch: Partial<TaskRec>) {
+  // Ticks belong to the day they were made on.
+  const was = patch.date ? taskById(id) : undefined;
+  if (was?.times?.length && was.date !== patch.date) patch = { ...patch, ticks: undefined, ...(was.status === "done" ? { status: "todo" as const, doneAt: undefined } : {}) };
   if (get("task", id)) { put("task", id, patch); return; }
   const o = parseOcc(id);
   if (o) put("task", id, { series: o.series, date: o.date, status: "todo", ...patch });
 }
 export function setStatus(id: string, status: Status) {
   const t = taskById(id);
-  if (t) setTask(id, { status, doneAt: status === "done" ? (t.doneAt ?? Date.now()) : undefined });
+  if (!t) return;
+  // The task's own checkbox stands for every time of the day.
+  const ticks = !t.times?.length ? {} : status === "done" ? { ticks: t.times } : t.status === "done" ? { ticks: undefined } : {};
+  setTask(id, { status, doneAt: status === "done" ? (t.doneAt ?? Date.now()) : undefined, ...ticks });
+}
+/** Brings ticks and status in line after a task's times change. `before` is the task as it was. */
+export function retime(id: string, before: Pick<Task, "times" | "ticks" | "status">) {
+  const t = taskById(id), old = before.times ?? [], now = t?.times ?? [];
+  if (!t || !old.length || String(old) === String(now)) return;
+  const had = before.status === "done" ? old : (before.ticks ?? []);
+  // Same number of times: they were corrected in place, so each keeps its tick.
+  const ticks = old.length === now.length ? now.filter((_, i) => had.includes(old[i])) : now.filter((x) => had.includes(x));
+  const done = now.length > 0 && ticks.length === now.length;
+  setTask(id, { ticks: ticks.length ? ticks : undefined, ...(done ? { status: "done", doneAt: t.doneAt ?? Date.now() } : now.length && t.status === "done" ? { status: "todo", doneAt: undefined } : {}) });
+}
+/** Ticks or unticks one time of the day. The task is done when all of them are. */
+export function tick(id: string, time: number) {
+  const t = taskById(id);
+  if (!t?.times?.length) return;
+  const had = t.ticks ?? [], ticks = had.includes(time) ? had.filter((x) => x !== time) : [...had, time].sort((a, b) => a - b);
+  const done = t.times.every((x) => ticks.includes(x)), status = done ? "done" : t.status === "done" ? "todo" : t.status;
+  setTask(id, { ticks: ticks.length ? ticks : undefined, status, doneAt: done ? (t.doneAt ?? Date.now()) : undefined });
 }
 export function deleteForDay(t: Task) {
   if (!get("task", t.id)) setTask(t.id, {});
@@ -97,7 +121,7 @@ export function leftovers(): Task[] {
   });
 }
 export const rollOver = (list: Task[]) =>
-  list.forEach((t) => setTask(t.id, { date: today(), rolled: (t.rolled ?? 0) + 1, top: undefined, ...(t.series ? {} : { at: undefined }) }));
+  list.forEach((t) => setTask(t.id, { date: today(), rolled: (t.rolled ?? 0) + 1, top: undefined, ticks: undefined, ...(t.series ? {} : { at: undefined }) }));
 
 export type NewTask = Content & { rule?: RuleInput; status?: Status; top?: boolean; remindAt?: number };
 export function createTask(date: DateKey, o: NewTask): string {
@@ -133,7 +157,7 @@ export function editSeries(t: Task, c: Content, rule?: RuleInput) {
     return;
   }
   const now = ruleAt(s, t.date);
-  const same = now && now.type === rule.type && String(now.days ?? "") === String(rule.days ?? "");
+  const same = now && now.type === rule.type && String(now.days ?? "") === String(rule.days ?? "") && now.every === rule.every;
   put("series", s.id, {
     ...blank, ...content({ ...c, ord: undefined }), subs: c.subs?.map(({ id, t }) => ({ id, t })),
     ...(same ? {} : { rules: [...s.rules.filter((r) => r.from < t.date), { from: t.date, ...rule }] }),
@@ -303,6 +327,12 @@ export function parseQuick(text: string): NewTask {
   const o: NewTask = { title: "" };
   let s = text;
   const cut = (re: RegExp, f: (m: string[]) => boolean | void) => { s = s.replace(re, (...m) => (f(m as string[]) === false ? m[0] : " ")); };
+  cut(/(^|\s)every\s+(other|\d{1,3})\s+days?\s*$/i, (m) => {
+    const n = m[2].toLowerCase() === "other" ? 2 : +m[2];
+    if (n < 1 || n > 365) return false;
+    o.rule = n === 1 ? { type: "daily" } : { type: "every", every: n };
+  });
+  cut(/(^|\s)every other day\s*$/i, () => { o.rule = { type: "every", every: 2 }; });
   cut(/(^|\s)every\s+(day|weekday|sun(?:day)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?)\s*$/i, (m) => {
     const w = m[2].toLowerCase();
     o.rule = w === "day" ? { type: "daily" } : w === "weekday" ? { type: "weekdays" } : { type: "weekly", days: [["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(w.slice(0, 3))] };

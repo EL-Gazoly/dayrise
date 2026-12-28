@@ -1,7 +1,9 @@
 import type { DateKey } from "./dates";
 
 export type Status = "todo" | "doing" | "done";
-export type Rule = { from: DateKey; type: "daily" | "weekdays" | "weekly" | "custom"; days?: number[] };
+export type Rule = { from: DateKey; type: "daily" | "weekdays" | "weekly" | "custom" | "every"; days?: number[];
+  /** For "every": a day in this many, counted from `from` */
+  every?: number };
 export type RuleInput = Omit<Rule, "from">;
 export type Sub = { id: string; t: string; d?: boolean };
 
@@ -19,6 +21,8 @@ export interface Content {
   imp?: boolean;
   /** Time block start, minutes from midnight */
   at?: number;
+  /** For something done several times a day: each time, minutes from midnight. Replaces `at`. */
+  times?: number[];
   goal?: string;
   ms?: string;
   ord?: number;
@@ -41,6 +45,8 @@ export interface TaskRec extends Base, Partial<Content> {
   top?: boolean;
   doneAt?: number;
   rolled?: number;
+  /** Which of `times` are done on this day */
+  ticks?: number[];
   /** "Remind me" time, ms */
   remindAt?: number;
 }

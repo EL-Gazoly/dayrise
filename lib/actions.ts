@@ -4,6 +4,12 @@ import { settings } from "./store";
 import { act, announce, sparks, toast } from "./ui";
 import type { Mark, Status, Task } from "./types";
 
+/** One time of a several-times-a-day task. */
+export function tickTime(t: Task, time: number, at?: { x: number; y: number }) {
+  act(() => m.tick(t.id, time));
+  if (at && m.taskById(t.id)?.status === "done") sparks(at.x, at.y);
+}
+
 /** Task and habit actions shared by clicks, drag and drop, and the keyboard. */
 export function changeStatus(t: Task, status: Status, at?: { x: number; y: number }) {
   act(() => m.setStatus(t.id, status));
@@ -58,6 +64,7 @@ export function dropTask(id: string, zone: string, o: { before?: string; minutes
   }
   if (/^q[01]{2}$/.test(zone)) return act(() => { m.setTask(id, { urgent: zone[1] === "1", imp: zone[2] === "1" }); place(); });
   if (zone === "unsorted") return act(() => { m.setTask(id, { urgent: undefined, imp: undefined }); place(); });
+  if (zone === "time" && t.times?.length) return toast("This one already has its own times.");
   if (zone === "time") return act(() => m.setTask(id, { at: o.minutes }));
   if (zone === "unsched") return act(() => { m.setTask(id, { at: unscheduled(t) }); place(); });
   if (zone === "tomorrow") {

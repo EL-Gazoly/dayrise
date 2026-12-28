@@ -313,7 +313,7 @@ input:not([type=checkbox],[type=radio],[type=file]),select,textarea{width:100%;m
 /* iOS draws its own select about 28px tall and ignores min-height. */
 select{-webkit-appearance:none;appearance:none;padding-right:40px!important;background-image:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="12" height="8" fill="none" stroke="%2371909b" stroke-width="2" stroke-linecap="round"%3E%3Cpath d="M1 1l5 5 5-5"/%3E%3C/svg%3E')!important;background-repeat:no-repeat!important;background-position:right 16px center!important}
 /* iOS sizes its own date and time fields, which spill out of their box; these make them obey it. */
-input:is([type=date],[type=time]){-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0;max-width:100%}
+input:is([type=date],[type=time],[type=datetime-local]){-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0;max-width:100%}
 input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.5em}
 .when{display:block;position:relative}
 @supports (-webkit-touch-callout:none){.when[data-empty]::after{content:attr(data-empty);position:absolute;left:18px;top:50%;translate:0 -50%;color:var(--soft);pointer-events:none}}
@@ -511,3 +511,9 @@ dialog.about::backdrop{background:#0a0e2a59}
 .did .dot{margin-right:8px}
 .didlist li{display:grid;grid-template-columns:3.5em 1fr auto;gap:8px;padding:6px 0 6px 20px;overflow-wrap:anywhere}
 .did-card{margin-bottom:var(--s3)}.did-card .sect{margin:-8px 0 var(--s1);align-items:center}.did{background:transparent}
+
+/* A task done several times a day: one button for each time, under its title. */
+.card.dosed{flex-wrap:wrap}
+.doses{width:100%;display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px;cursor:default}
+.dose{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);font-weight:600;font-size:var(--t2);color:var(--ink)}
+.dose[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--onact)}
