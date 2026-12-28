@@ -1,7 +1,9 @@
+import { plan } from "@/lib/server/alerts";
 import { cookie, createSession } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { failed, guard, json } from "@/lib/server/http";
 import { currentUser, plannerUser } from "@/lib/server/identity";
+import { later } from "@/lib/server/later";
 import { BadRequest, parseRequest, sync } from "@/lib/server/sync";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +17,9 @@ export async function POST(req: Request) {
   try {
     const body = parseRequest(await req.json().catch(() => null));
     const user = session.google ? await plannerUser(db(), session.user) : session.user;
-    return json(await sync(db(), user, body), 200, session.renew ? { "Set-Cookie": cookie(req, createSession(session.user)) } : {});
+    const result = await sync(db(), user, body);
+    if (body.changes.length) later(plan(db(), user));
+    return json(result, 200, session.renew ? { "Set-Cookie": cookie(req, createSession(session.user)) } : {});
   } catch (e) {
     return e instanceof BadRequest ? json({ error: "bad_request" }, 400) : failed(e);
   }

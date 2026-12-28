@@ -1,3 +1,4 @@
+import { EVENING, MORNING } from "./alerts";
 import { today } from "./dates";
 import { clean } from "./records";
 import type { Kind, KindMap, Rec, Settings } from "./types";
@@ -9,7 +10,7 @@ import type { Kind, KindMap, Rec, Settings } from "./types";
 const KEY = "dayrise-v1";
 const DEFAULTS = {
   theme: "auto" as "auto" | "light" | "dark", weekStart: 1, top3: true, dayFrom: 7, dayTo: 22, work: 25, short: 5, long: 15,
-  sound: true, remind: false, morning: "08:00", evening: "20:30",
+  sound: true, remind: false, morning: MORNING, evening: EVENING,
 };
 
 let recs: Record<string, Rec> = {};
@@ -37,6 +38,8 @@ export function memo<T>(name: string, f: () => T): T {
 }
 export const all = <K extends Kind>(kind: K): KindMap[K][] =>
   memo("all:" + kind, () => Object.values(recs).filter((r) => r.k === kind && live(r)) as KindMap[K][]);
+/** Every record of a kind, deleted ones included. */
+export const records = <K extends Kind>(kind: K): KindMap[K][] => Object.values(recs).filter((r) => r.k === kind) as KindMap[K][];
 export const settings = () => ({ ...DEFAULTS, ...(get("settings", "settings") as Partial<Settings> | undefined) });
 export const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 export const getVersion = () => version;

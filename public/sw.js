@@ -1,6 +1,6 @@
 /* Offline support. The page is fetched from the network first and falls back to the saved copy;
    hashed build files never change, so they are served from the cache. */
-const CACHE = "dayrise-v4";
+const CACHE = "dayrise-v5";
 const EXTRAS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 /* Saves the page together with every build file it references, so the first visit is enough to go offline. */
@@ -56,6 +56,12 @@ self.addEventListener("fetch", (e) => {
       return res;
     })());
   }
+});
+/* Sent by the server. Every push must show something, or iOS withdraws permission. */
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch { /* show the default */ }
+  e.waitUntil(self.registration.showNotification(d.title || "Dayrise", { body: d.body, tag: d.tag, icon: "/icon-192.png", badge: "/icon-192.png" }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

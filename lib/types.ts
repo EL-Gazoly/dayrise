@@ -41,6 +41,8 @@ export interface TaskRec extends Base, Partial<Content> {
   top?: boolean;
   doneAt?: number;
   rolled?: number;
+  /** "Remind me" time, ms */
+  remindAt?: number;
 }
 export interface Series extends Base, Content {
   k: "series";

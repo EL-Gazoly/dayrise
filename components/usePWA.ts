@@ -1,10 +1,11 @@
 "use client";
 import { useEffect } from "react";
-import { fromHM, nowMin, today } from "@/lib/dates";
+import { alertsBetween } from "@/lib/alerts";
+import { today } from "@/lib/dates";
 import { notify } from "@/lib/focus";
-import { dayOf, tasksOn } from "@/lib/model";
-import { settings, subscribe } from "@/lib/store";
-import { plural } from "./ui";
+import { tasksOn } from "@/lib/model";
+import { enablePush, remindOn, setRemind } from "@/lib/push";
+import { all, get, records, subscribe } from "@/lib/store";
 
 interface InstallEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
 type Install = { state: "manual" | "ready" | "installed"; ios: boolean };
@@ -20,7 +21,7 @@ export async function install() {
 
 /** The number on the Home Screen icon: today's unfinished tasks. It needs the same permission as reminders. */
 function badge() {
-  const n = settings().remind ? tasksOn(today()).filter((t) => t.status !== "done").length : 0;
+  const n = remindOn() ? tasksOn(today()).filter((t) => t.status !== "done").length : 0;
   void (n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch(() => {});
 }
 /** iOS draws the keyboard over the page and may also pan the page up. --vvt and --vvh are the top and height of what is still
@@ -48,23 +49,19 @@ function watchKeyboard() {
 }
 
 const SEEN = "dayrise-reminded";
-/** Fires each reminder once a day, within ten minutes of its time. */
+/** While the app is open it alerts by itself. Each fires once, within ten minutes of its time; a push
+    for the same thing carries the same tag, so the two show as one. */
 function remind() {
-  const c = settings();
   badge();
-  if (!c.remind) return;
-  const T = today(), now = nowMin();
-  let seen: string[] = [];
-  try { const s = JSON.parse(localStorage.getItem(SEEN) ?? "{}"); if (s.day === T) seen = s.ids; } catch { /* start over */ }
-  const fire = (id: string, at: number | undefined, title: string, body: string) => {
-    if (at === undefined || now < at || now > at + 10 || seen.includes(id)) return;
-    seen.push(id); void notify(title, body);
-  };
-  const before = seen.length, tasks = tasksOn(T), left = tasks.filter((t) => t.status !== "done");
-  if (!dayOf(T).plan) fire("am", fromHM(c.morning), "Plan the day", left.length ? `${plural(left.length, "task")} waiting. Which three matter most?` : "What would make today a good day?");
-  if (!dayOf(T).eve) fire("pm", fromHM(c.evening), "Evening reflection", tasks.length > left.length ? `You finished ${plural(tasks.length - left.length, "task")} today.` : "Two minutes to close the day.");
-  for (const t of left) fire(`${t.id}@${t.at}`, t.at, t.title, "Your time block starts now.");
-  if (seen.length > before) try { localStorage.setItem(SEEN, JSON.stringify({ day: T, ids: seen })); } catch { /* blocked */ }
+  if (!remindOn()) return;
+  const now = Date.now(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone, own = get("settings", "settings");
+  let seen: Record<string, number> = {};
+  try { seen = JSON.parse(localStorage.getItem(SEEN) ?? "{}").at ?? {}; } catch { /* start over */ }
+  const due = alertsBetween([...records("task"), ...all("series"), ...all("day"), ...(own ? [own] : [])], tz, now - 10 * 60000, now).filter((a) => seen[a.id] !== a.at);
+  if (!due.length) return;
+  for (const a of due) { seen[a.id] = a.at; void notify(a.title, a.body, a.id); }
+  const recent = Object.fromEntries(Object.entries(seen).filter(([, at]) => at > now - 86400000));
+  try { localStorage.setItem(SEEN, JSON.stringify({ at: recent })); } catch { /* blocked */ }
 }
 
 export function usePWA(ready: boolean) {
@@ -81,6 +78,7 @@ export function usePWA(ready: boolean) {
   }, []);
   useEffect(() => {
     if (!ready) return;
+    if (remindOn()) { setRemind(true); void enablePush(); } // keeps the choice on this device, and tells the server its time zone
     remind();
     const i = setInterval(remind, 20000), off = subscribe(badge);
     return () => { clearInterval(i); off(); };

@@ -1,6 +1,9 @@
 import { add, between, dow, today, weekStartOf, type DateKey } from "./dates";
+import { occId, occurs, ruleAt } from "./repeat";
 import { all, get, memo, put, raw, remove, settings, uid } from "./store";
 import type { Content, Day, Goal, Habit, Mark, Milestone, Rule, RuleInput, Series, Status, Task, TaskRec } from "./types";
+
+export { occId, occurs, ruleAt };
 
 const CONTENT = ["title", "notes", "pri", "est", "area", "tag", "subs", "urgent", "imp", "at", "goal", "ms", "ord"] as const;
 const EDITABLE = CONTENT.filter((f) => f !== "ord");
@@ -8,24 +11,10 @@ const content = (o: Partial<Content>) =>
   Object.fromEntries(CONTENT.filter((f) => o[f] !== undefined).map((f) => [f, o[f]])) as unknown as Content;
 
 /* ---------- boards: one-off tasks plus repeats expanded on read ---------- */
-/** One fixed id per repeat and date, so a repeat can never appear twice on a day. */
-export const occId = (series: string, date: DateKey) => `o_${series}_${date}`;
 const parseOcc = (id: string) => {
   const m = /^o_(.+)_(\d{4}-\d\d-\d\d)$/.exec(id);
   return m ? { series: m[1], date: m[2] } : null;
 };
-export function ruleAt(s: Series, date: DateKey) {
-  let r: Rule | undefined;
-  for (const x of s.rules) if (x.from <= date && (!r || x.from >= r.from)) r = x;
-  return r;
-}
-export function occurs(s: Series, date: DateKey) {
-  if (s.end !== undefined && date > s.end) return false;
-  const r = ruleAt(s, date);
-  if (!r) return false;
-  const d = dow(date);
-  return r.type === "daily" || (r.type === "weekdays" ? d > 0 && d < 6 : (r.days ?? []).includes(d));
-}
 function hydrate(r: TaskRec): Task {
   const s = r.series ? get("series", r.series) : undefined;
   const t = { title: "Untitled", ...(s ? content(s) : {}), ...r, ...(s ? { repeat: ruleAt(s, r.date) } : {}) } as Task;
@@ -110,12 +99,12 @@ export function leftovers(): Task[] {
 export const rollOver = (list: Task[]) =>
   list.forEach((t) => setTask(t.id, { date: today(), rolled: (t.rolled ?? 0) + 1, top: undefined, ...(t.series ? {} : { at: undefined }) }));
 
-export type NewTask = Content & { rule?: RuleInput; status?: Status; top?: boolean };
+export type NewTask = Content & { rule?: RuleInput; status?: Status; top?: boolean; remindAt?: number };
 export function createTask(date: DateKey, o: NewTask): string {
-  const { rule, status = "todo", top, ...c } = o;
+  const { rule, status = "todo", top, remindAt, ...c } = o;
   if (!rule) {
     const id = uid();
-    put("task", id, { date, status, ord: newOrd(), top: top || undefined, ...c, doneAt: status === "done" ? Date.now() : undefined });
+    put("task", id, { date, status, ord: newOrd(), top: top || undefined, remindAt, ...c, doneAt: status === "done" ? Date.now() : undefined });
     return id;
   }
   const sid = uid();
@@ -124,6 +113,10 @@ export function createTask(date: DateKey, o: NewTask): string {
   if (taskById(id)) {
     if (top) setTask(id, { top: true });
     if (status !== "todo") setStatus(id, status);
+  }
+  if (remindAt) { // on this day, or the first day the repeat falls on
+    const first = [0, 1, 2, 3, 4, 5, 6].map((i) => occId(sid, add(date, i))).find((x) => taskById(x));
+    if (first) setTask(first, { remindAt });
   }
   return id;
 }

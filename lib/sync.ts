@@ -1,4 +1,5 @@
 import { MAX_BODY, MAX_CHANGES, MAX_RECORD, type SessionInfo, type SyncRequest, type SyncResponse } from "./protocol";
+import { disablePush } from "./push";
 import { all, applySync, pending, restartSync, saveNow, subscribe, syncPoint, wipeDevice } from "./store";
 import type { Rec } from "./types";
 
@@ -136,6 +137,7 @@ export async function unlockGoogle(): Promise<"ok" | "failed"> {
 /** Signs this browser out and removes its copy, but only once the server has everything. */
 export async function lockDevice(): Promise<boolean> {
   if (!(await syncNow()) || pending().length) return false;
+  await disablePush();
   try {
     const { authClient } = await import("@/lib/auth/client");
     await authClient.signOut().catch(() => {});

@@ -1,4 +1,5 @@
 import { today } from "./dates";
+import { pushFocus } from "./push";
 import { dayOf, setDay, taskById } from "./model";
 import { settings } from "./store";
 import { act, close, open, toast } from "./ui";
@@ -14,6 +15,19 @@ function set(s: Focus | null) {
   state = s;
   try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch { /* blocked */ }
   listeners.forEach((f) => f());
+  sync();
+}
+/** Keeps the server's copy of "when does this end" in step, for the alert while the app is closed. */
+function sync() {
+  const s = state;
+  if (!s?.endsAt) pushFocus(null);
+  else if (s.endsAt > Date.now()) pushFocus({ endsAt: s.endsAt, ...ending(s) });
+}
+if (typeof window !== "undefined") addEventListener("online", sync);
+/** The words for the end of a round or a break. */
+function ending(f: Focus) {
+  if (f.mode === "break") return { title: "Break’s over", body: taskById(f.task ?? "")?.title ?? "Ready for another round?" };
+  return { title: "Time for a break", body: `${f.minutes} minutes of focus done. Take ${(f.round + 1) % 4 ? settings().short : settings().long} to rest.` };
 }
 export function restoreFocus() {
   try {
@@ -49,17 +63,17 @@ export function stopFocus() {
 export function ensureFocus() { if (!state) set(fresh("work", settings().work, 0)); }
 export function finishFocus() {
   if (!state) return;
-  const f = state, c = settings();
+  const f = state, c = settings(), note = ending(f);
   if (f.mode === "work") {
     act(() => log(f, f.minutes));
-    const round = f.round + 1, minutes = round % 4 ? c.short : c.long;
-    set(fresh("break", minutes, round, f.task));
-    const text = `${f.minutes} minutes of focus done. Take ${minutes} to rest.`;
-    toast(text, { win: true }); notify("Time for a break", text);
+    const round = f.round + 1;
+    set(fresh("break", round % 4 ? c.short : c.long, round, f.task));
+    toast(note.body, { win: true });
   } else {
     set(fresh("work", c.work, f.round, f.task));
-    toast("Break’s over. Ready for another round?"); notify("Break’s over", taskById(f.task ?? "")?.title ?? "Ready for another round?");
+    toast("Break’s over. Ready for another round?");
   }
+  notify(note.title, note.body, `focus:${f.endsAt}`);
   if (c.sound) chime();
 }
 
@@ -75,9 +89,9 @@ function chime() {
     o.start(t); o.stop(t + 1);
   });
 }
-export async function notify(title: string, body: string) {
+export async function notify(title: string, body: string, tag = title) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
-  const o = { body, icon: "/icon-192.png", badge: "/icon-192.png", tag: title };
+  const o = { body, icon: "/icon-192.png", badge: "/icon-192.png", tag };
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) await reg.showNotification(title, o); else new Notification(title, o);
