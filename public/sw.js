@@ -1,6 +1,6 @@
 /* Offline support. The page is fetched from the network first and falls back to the saved copy;
    hashed build files never change, so they are served from the cache. */
-const CACHE = "dayrise-v5";
+const CACHE = "dayrise-v6";
 const EXTRAS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 /* Saves the page together with every build file it references, so the first visit is enough to go offline. */
@@ -37,9 +37,14 @@ self.addEventListener("fetch", (e) => {
   if (request.mode === "navigate") {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
+      // Saved even when it arrives after we have given up waiting, so the next open has the new version.
+      const fresh = fetch(request).then((res) => {
+        if (res.ok && url.pathname === "/" && !res.redirected) return { res, saved: savePage(cache, res.clone()).catch(() => {}) };
+        return { res };
+      });
+      e.waitUntil(fresh.then((x) => x.saved).catch(() => {}));
       try {
-        const res = await Promise.race([fetch(request), new Promise((_, no) => setTimeout(no, 4000, new Error("slow")))]);
-        if (res.ok && url.pathname === "/" && !res.redirected) e.waitUntil(savePage(cache, res.clone()).catch(() => {}));
+        const { res } = await Promise.race([fresh, new Promise((_, no) => setTimeout(no, 4000, new Error("slow")))]);
         return res;
       } catch {
         return (await cache.match("/")) || Response.error();

@@ -270,7 +270,7 @@ th{font-weight:600}td:first-child,th:first-child{text-align:left;padding-left:0}
 .dl .empty,dialog .empty{background:var(--glass1);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--edge)}
 .key i{width:12px;height:12px;border-radius:3px}
 .goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:16px;align-items:start}
-.goal,.two-col.block>section{background:var(--glass1);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),var(--lift1);border-radius:var(--r3);padding:var(--s3)}
+.goal,.two-col.block>section,.did-card{background:var(--glass1);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),var(--lift1);border-radius:var(--r3);padding:var(--s3)}
 .goal h3{overflow-wrap:anywhere}
 .pbar{height:12px;border-radius:6px;background:var(--track);overflow:hidden;margin:12px 0 8px}
 .pbar i{display:block;height:100%;background:var(--bar);border-radius:6px;transition:width .6s}
@@ -504,3 +504,10 @@ dialog.about::backdrop{background:#0a0e2a59}
 .gate h1{font-size:var(--t6)}.gate [role=alert]{color:var(--coral);min-height:24px}
 
 @media(prefers-reduced-transparency:reduce){:root{--glass1:var(--well);--glass2:var(--panel);--glass3:var(--panel);--blur:none}}
+
+/* Profile picker inside quick add, and Insights' "What you did". */
+.quick select{width:auto;max-width:34%;padding-left:8px;flex:none;border:0;background:none;color:var(--soft);min-height:48px;text-overflow:ellipsis}
+.did{width:100%;justify-content:space-between;background:none;border:0;text-align:left;cursor:pointer;min-height:48px}
+.did .dot{margin-right:8px}
+.didlist li{display:grid;grid-template-columns:3.5em 1fr auto;gap:8px;padding:6px 0 6px 20px;overflow-wrap:anywhere}
+.did-card{margin-bottom:var(--s3)}.did-card .sect{margin:-8px 0 var(--s1);align-items:center}.did{background:transparent}

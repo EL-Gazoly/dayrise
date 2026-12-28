@@ -3,11 +3,11 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { dayName, today } from "@/lib/dates";
 import * as m from "@/lib/model";
 import { all, eraseAll, importJSON, isPersisted, put, remove, serialize, settings, uid } from "@/lib/store";
-import { act, close, toast } from "@/lib/ui";
+import { act, close, open, toast } from "@/lib/ui";
 import type { RuleInput, Settings as S } from "@/lib/types";
 import { lockDevice, pendingCount, syncNow } from "@/lib/sync";
 import { disablePush, enablePush, remindOn, setRemind, testPush } from "@/lib/push";
-import { getInstall, install, subscribeInstall } from "./usePWA";
+import { getInstall, install, reloadApp, subscribeInstall } from "./usePWA";
 import { Field, Modal, Pick, plural, Toggle, useStore, useSync } from "./ui";
 
 const set = (p: Partial<S>) => put("settings", "settings", p);
@@ -45,7 +45,7 @@ function SyncSection() {
 
 export function SettingsDialog() {
   const synced = useSync().status !== "off", c = settings(), file = useRef<HTMLInputElement>(null), [pending, setPending] = useState<string | null>(null), [erase, setErase] = useState(false);
-  const [on, setOn] = useState(remindOn), inst = useSyncExternalStore(subscribeInstall, getInstall, getInstall), samples = all("series").filter((s) => s.sample && !s.end);
+  const [reloading, setReloading] = useState(false), [on, setOn] = useState(remindOn), inst = useSyncExternalStore(subscribeInstall, getInstall, getInstall), samples = all("series").filter((s) => s.sample && !s.end);
   const minutes = (k: "work" | "short" | "long", label: string) => <Field label={label}><input type="number" min={1} max={180} defaultValue={c[k]} onBlur={(e) => { const n = Math.round(+e.target.value); if (n >= 1 && n <= 180) set({ [k]: n }); else e.target.value = String(c[k]); }} /></Field>;
   const choose = (v: boolean) => { setRemind(v); setOn(v); };
   const remind = async (v: boolean) => {
@@ -63,6 +63,9 @@ export function SettingsDialog() {
       <section className="group"><Pick name="theme" legend="Appearance" options={[["auto", "Match device"], ["light", "Light"], ["dark", "Dark"]]} value={c.theme} onChange={(theme) => set({ theme })} />
       <Toggle label="Show the Top 3 lane" checked={c.top3} onChange={(top3) => set({ top3 })} />
       <div className="g3"><Field label="Week starts"><select value={c.weekStart} onChange={(e) => set({ weekStart: +e.target.value })}>{[6, 0, 1].map((d) => <option key={d} value={d}>{dayName(d, "long")}</option>)}</select></Field><Field label="Day from"><select value={c.dayFrom} onChange={(e) => set({ dayFrom: +e.target.value, dayTo: Math.max(c.dayTo, +e.target.value + 1) })}>{hourOptions(0, 22)}</select></Field><Field label="Day to"><select value={c.dayTo} onChange={(e) => set({ dayTo: Math.max(+e.target.value, c.dayFrom + 1) })}>{hourOptions(1, 24)}</select></Field></div>
+      </section><section className="group"><h3>Profiles</h3>
+      <p className="hint">{m.areas().length ? m.areas().map((a) => a.name).join(", ") : "None yet."}</p>
+      <div><button type="button" className="btn" onClick={() => open({ type: "areas" })}>Edit profiles</button></div>
       </section><section className="group"><h3>Reminders</h3>
       <Toggle label="Notify me" hint="On this device, also when Dayrise is closed. That needs sync to be set up." checked={on} onChange={remind} />
       {on && <div><button type="button" className="btn" onClick={async () => toast((await testPush()) ? "Test sent" : "Couldn’t send. Check that sync is on and you’re online.")}>Send a test</button></div>}
@@ -72,6 +75,7 @@ export function SettingsDialog() {
       <div className="g3">{minutes("work", "Focus")}{minutes("short", "Break")}{minutes("long", "Long break")}</div>
       <Toggle label="Chime when time is up" checked={c.sound} onChange={(sound) => set({ sound })} />
       </section><section className="group"><SyncSection /></section>
+      <section className="group"><div><button type="button" className="btn" disabled={reloading} onClick={() => { setReloading(true); void reloadApp(); }}>{reloading ? "Reloading…" : "Reload app"}</button><p className="hint" style={{ marginTop: 8 }}>Gets the latest version when the connection is good. Your tasks stay.</p></div></section>
       <section className="group"><h3>Your data</h3>
       <p className="hint">{isPersisted() ? synced ? "Saved in this browser first, then in your database. An export is a separate backup." : "Everything is stored in this browser, on this device. Export now and then as a backup, or to move to another device." : "This browser is blocking storage, so changes last only until you close the page. Export before you leave."}</p>
       <div className="row"><button type="button" className="btn" onClick={() => download(`dayrise-${today()}.json`, serialize(), "application/json")}>Export backup</button><button type="button" className="btn" onClick={() => file.current?.click()}>Import backup</button>
@@ -110,7 +114,7 @@ export function WelcomeDialog() {
   return (
     <Modal title="Welcome to Dayrise" dismissable={false} onSubmit={() => start(true)} footer={<><button type="button" className="btn left" onClick={() => start(false)}>Start empty</button><button className="btn go" data-focus>Start my day</button></>}>
       <p>Each day gets its own board. Put your three most important tasks up top, and watch the water rise as you finish things.</p>
-      <Pick name="areas" legend="Which parts of life do you want to look after?" hint="Pick a few, or skip this. You can change them later." multi options={AREAS.map((a) => [a, a])} value={areas} onChange={(a) => setAreas(areas.includes(a) ? areas.filter((x) => x !== a) : [...areas, a])} />
+      <Pick name="areas" legend="Which profiles do you want?" hint="Each task can belong to one. Pick a few, or skip this and change them later." multi options={AREAS.map((a) => [a, a])} value={areas} onChange={(a) => setAreas(areas.includes(a) ? areas.filter((x) => x !== a) : [...areas, a])} />
       <fieldset className="f group"><legend style={{ padding: 0, marginBottom: 8 }}>Sample repeating tasks</legend><span className="hint">To show how repeats work. Edit or delete them any time.</span>
         {SAMPLES.map((s) => <Toggle key={s.title} label={<>{s.title} <span className="soft">{s.when}</span></>} checked={picks.includes(s.title)} onChange={(on) => setPicks(on ? [...picks, s.title] : picks.filter((x) => x !== s.title))} />)}</fieldset>
     </Modal>

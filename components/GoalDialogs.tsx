@@ -60,8 +60,8 @@ export function GoalDialog({ id, title }: { id?: string; title?: string }) {
       <About k={okr ? "okr" : "smart"} text />
       <Field label={okr ? "Objective" : "Goal"}><input data-focus required maxLength={200} autoComplete="off" placeholder={okr ? "Feel strong and rested" : "Run a 10K without stopping"} value={f.title} onChange={(e) => up({ title: e.target.value })} /></Field>
       <Field label="Why it matters" hint="You’ll read this on the days you don’t feel like it."><textarea style={{ minHeight: 64 }} value={f.why} onChange={(e) => up({ why: e.target.value })} /></Field>
-      <div className="g2"><Field label="Life area"><select value={f.area} onChange={(e) => up({ area: e.target.value })}><option value="">None</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="+">Add an area…</option></select></Field><Field label="Deadline"><When none="No date set" type="date" value={f.deadline} onChange={(e) => up({ deadline: e.target.value })} /></Field></div>
-      {f.area === "+" && <Field label="New area name"><input maxLength={40} value={f.newArea} onChange={(e) => up({ newArea: e.target.value })} /></Field>}
+      <div className="g2"><Field label="Profile"><select value={f.area} onChange={(e) => up({ area: e.target.value })}><option value="">None</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="+">Add a profile…</option></select></Field><Field label="Deadline"><When none="No date set" type="date" value={f.deadline} onChange={(e) => up({ deadline: e.target.value })} /></Field></div>
+      {f.area === "+" && <Field label="New profile name"><input maxLength={40} value={f.newArea} onChange={(e) => up({ newArea: e.target.value })} /></Field>}
       <div className="pick" role="group" aria-label="Deadline shortcuts">{([["30 days", 30], ["90 days", 90], ["6 months", 182]] as const).map(([n, d]) => <button key={n} type="button" className="btn" onClick={() => up({ deadline: add(today(), d) })}>{n}</button>)}</div>
       {!okr && <fieldset className="f group"><legend style={{ padding: 0, marginBottom: 8 }}>Measure (optional)</legend><div className="g3"><Field label="Start"><input type="number" step="any" value={f.from} onChange={(e) => up({ from: e.target.value })} /></Field><Field label="Target"><input type="number" step="any" value={f.target} onChange={(e) => up({ target: e.target.value })} /></Field><Field label="Unit"><input maxLength={20} placeholder="km" value={f.unit} onChange={(e) => up({ unit: e.target.value })} /></Field></div></fieldset>}
       {!g && <Field label="First small step" hint="Goes on today’s board, linked to this goal."><input autoComplete="off" value={f.first} onChange={(e) => up({ first: e.target.value })} /></Field>}
@@ -97,13 +97,13 @@ export function AreasDialog() {
   const [name, setName] = useState(""), list = m.areas();
   const create = () => { if (name.trim()) { act(() => put("area", uid(), { name: name.trim(), color: list.length % 8, ord: m.newOrd() })); setName(""); } };
   return (
-    <Modal title="Life areas" onSubmit={create} footer={<button type="button" className="btn go" onClick={close}>Close</button>}>
-      <p className="soft">The parts of life you want to look after. Goals and tasks can belong to one.</p>
+    <Modal title="Profiles" onSubmit={create} footer={<button type="button" className="btn go" onClick={close}>Close</button>}>
+      <p className="soft">Work, study, health: whatever you want to keep track of. Tasks and goals can belong to one.</p>
       {list.map((a) => <div key={a.id} className="sub">
         <button type="button" className="ib" aria-label={`Change colour of ${a.name}`} title="Change colour" onClick={() => act(() => put("area", a.id, { color: (a.color + 1) % 8 }))}><i className="dot" style={{ width: 20, height: 20, background: m.AREA_COLORS[a.color] }} /></button>
-        <input aria-label="Area name" defaultValue={a.name} maxLength={40} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== a.name) act(() => put("area", a.id, { name: v })); }} />
-        <IconButton n="x" label={`Delete ${a.name}`} onClick={() => act(() => remove(a.id), "Area deleted. Its goals and tasks are kept.")} /></div>)}
-      <div className="sub"><input data-focus aria-label="New area" placeholder="Add an area, e.g. Health" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /><button className="btn">Add</button></div>
+        <input aria-label="Profile name" defaultValue={a.name} maxLength={40} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== a.name) act(() => put("area", a.id, { name: v })); }} />
+        <IconButton n="x" label={`Delete ${a.name}`} onClick={() => act(() => remove(a.id), "Profile deleted. Its goals and tasks are kept.")} /></div>)}
+      <div className="sub"><input data-focus aria-label="New profile" placeholder="Add a profile, e.g. Work" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /><button className="btn">Add</button></div>
     </Modal>
   );
 }

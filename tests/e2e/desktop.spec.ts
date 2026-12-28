@@ -241,3 +241,39 @@ test("a reminder can be set on a task and is kept", async ({ page }) => {
   await card(page, "Call the bank").click();
   await expect(page.getByLabel("Remind me")).toHaveValue("2026-03-12T18:00");
 });
+
+test("profiles: pick one when adding, and Insights says what you did", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Settings" }).first().click(); await page.getByRole("button", { name: "Edit profiles" }).click();
+  await page.getByLabel("New profile").fill("Work"); await page.getByRole("button", { name: "Add", exact: true }).click(); await page.getByRole("button", { name: "Close" }).last().click();
+  await page.getByLabel("Profile for the new task").selectOption({ label: "Work" });
+  await quickAdd(page, "Send report", "Fix bug");
+  await card(page, "Send report").click();
+  await expect(page.getByRole("dialog").getByRole("combobox", { name: /^Profile/ })).toHaveValue(/.+/);
+  await page.getByRole("radio", { name: "Done" }).check(); await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("dialog,.scrim")).toHaveCount(0);
+  // Last, because a jump of the test clock leaves closing animations unfinished.
+  await page.getByRole("button", { name: "Focus on Fix bug" }).click(); await page.clock.runFor(10 * 60000); await page.getByRole("button", { name: "End session" }).click();
+  await page.keyboard.press("4");
+  const did = page.getByRole("region", { name: "What you did" });
+  await expect(did.getByRole("button", { name: /Work/ })).toContainText("1 task");
+  await expect(did.getByRole("button", { name: /Work/ })).toContainText("10m");
+  await did.getByRole("button", { name: /Work/ }).click();
+  await expect(did).toContainText("Send report");
+  await expect(did).toContainText("Fix bug · worked on");
+});
+
+test("deleting the profile the board is filtered to brings everything back", async ({ page }) => {
+  await start(page, {});
+  const add = async (name: string) => {
+    await page.getByRole("button", { name: "Settings" }).first().click(); await page.getByRole("button", { name: "Edit profiles" }).click();
+    await page.getByLabel("New profile").fill(name); await page.getByRole("button", { name: "Add", exact: true }).click(); await page.getByRole("button", { name: "Close" }).last().click();
+  };
+  await add("Work"); await add("Study");
+  await quickAdd(page, "one #work", "two #study", "three");
+  await page.getByLabel("Filter by profile").selectOption({ label: "Work" });
+  await expect(card(page, "three")).toHaveCount(0);
+  await page.getByRole("button", { name: "Settings" }).first().click(); await page.getByRole("button", { name: "Edit profiles" }).click();
+  await page.getByRole("button", { name: "Delete Work" }).click(); await page.getByRole("button", { name: "Close" }).last().click();
+  await expect(card(page, "three")).toBeVisible(); await expect(card(page, "two")).toBeVisible();
+});

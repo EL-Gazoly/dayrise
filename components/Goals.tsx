@@ -61,12 +61,12 @@ export function Goals() {
   const goals = [...all("goal")].sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0)), active = goals.filter((g) => !g.done), done = goals.filter((g) => g.done);
   return (
     <>
-      <PageHead title="Goals"><button type="button" className="btn" onClick={() => open({ type: "areas" })}>Life areas</button><button type="button" className="btn go" onClick={() => open({ type: "goal" })}><Icon n="plus" />New goal</button></PageHead>
+      <PageHead title="Goals"><button type="button" className="btn" onClick={() => open({ type: "areas" })}>Profiles</button><button type="button" className="btn go" onClick={() => open({ type: "goal" })}><Icon n="plus" />New goal</button></PageHead>
       <div className="wrap"><Tabs at="goals" />
         {!goals.length && <div className="empty"><h2>What do you want to be true a few months from now?</h2><p>Write one goal, why it matters, and two or three milestones. Link tasks and habits to it, and the progress bar moves by itself as you do the daily work.</p><button type="button" className="btn go" onClick={() => open({ type: "goal" })}>Set your first goal</button></div>}
         {[...m.areas(), null].map((a) => {
           const l = active.filter((g) => (a ? g.area === a.id : !get("area", g.area)));
-          return l.length > 0 && <section key={a?.id ?? "none"} className="block"><h2 hidden={!a && !active.some((g) => get("area", g.area))}>{a ? <><i className="dot" style={{ background: m.AREA_COLORS[a.color], width: 14, height: 14, marginRight: 8 }} />{a.name}</> : "No area"}</h2><div className="goals">{l.map((g) => <GoalCard key={g.id} g={g} />)}</div></section>;
+          return l.length > 0 && <section key={a?.id ?? "none"} className="block"><h2 hidden={!a && !active.some((g) => get("area", g.area))}>{a ? <><i className="dot" style={{ background: m.AREA_COLORS[a.color], width: 14, height: 14, marginRight: 8 }} />{a.name}</> : "No profile"}</h2><div className="goals">{l.map((g) => <GoalCard key={g.id} g={g} />)}</div></section>;
         })}
         {done.length > 0 && <section className="block"><h2>Achieved</h2><div className="goals">{done.map((g) => <GoalCard key={g.id} g={g} />)}</div></section>}
       </div>
