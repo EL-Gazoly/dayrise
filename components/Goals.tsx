@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
 import { add, between, duration, fmt, today } from "@/lib/dates";
+import { shortText } from "@/lib/links";
 import * as m from "@/lib/model";
 import { all, get, put, uid } from "@/lib/store";
 import { act, open, setUI, sparks, toast, go } from "@/lib/ui";
 import type { Goal, Milestone, Review as ReviewRec, Wish } from "@/lib/types";
-import { Bar, Check, Icon, IconButton, PageHead, pct, Pill, plural, useUI } from "./ui";
+import { Bar, Check, Icon, IconButton, Links, PageHead, pct, Pill, plural, useUI } from "./ui";
 import { QuickAdd } from "./Today";
 import { About, type AboutKey } from "./About";
 
@@ -35,7 +36,7 @@ function GoalCard({ g }: { g: Goal }) {
   const when = g.done ? `Achieved ${fmt(g.done, { day: "numeric", month: "short", year: "numeric" })}` : left === null ? "" : left > 0 ? `${plural(left, "day")} left` : left === 0 ? "Due today" : `Was planned for ${fmt(g.deadline!, { day: "numeric", month: "short" })}. Pick a new date?`;
   return (
     <article className="goal">
-      <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}><div className="grow"><h3>{g.title}</h3>{g.why && <p className="small soft" style={{ marginTop: 4 }}>{g.why}</p>}</div><div style={{ margin: "-8px -8px 0 0" }}><IconButton n="pen" label={`Edit ${g.title}`} onClick={() => open({ type: "goal", id: g.id })} /></div></div>
+      <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}><div className="grow"><h3>{g.title}</h3>{g.why && <p className="small soft" style={{ margin: "4px 0 8px" }}>{shortText(g.why)}</p>}<Links text={g.why} /></div><div style={{ margin: "-8px -8px 0 0" }}><IconButton n="pen" label={`Edit ${g.title}`} onClick={() => open({ type: "goal", id: g.id })} /></div></div>
       <Bar p={p} label={`Progress, ${g.title}`} />
       <div className="row small" style={{ justifyContent: "space-between" }}><b className="num">{pct(p)}</b><span className="soft">{when}</span></div>
       {parts.length > 1 && !g.done && <p className="small soft">Average of {parts.map(([n, v]) => `${n} ${pct(v)}`).join(", ")}</p>}
@@ -112,7 +113,7 @@ export function Review() {
       <PageHead title="Weekly review" sub={`${fmt(w, long)} to ${fmt(add(w, 6), long)}`}><IconButton n="left" label="Previous week" onClick={() => setUI({ review: add(w, -7) })} /><IconButton n="right" label="Next week" disabled={add(w, 7) > T} onClick={() => setUI({ review: add(w, 7) })} /></PageHead>
       <div className="wrap"><Tabs at="review" />
         <div className="two-col">
-          <section className="stack">{QUESTIONS.map(([k, q, hint]) => <label key={k + w} className="f">{q}<small>{hint}</small><textarea value={r?.[k] ?? ""} onChange={(e) => save({ [k]: e.target.value })} /></label>)}
+          <section className="stack">{QUESTIONS.map(([k, q, hint]) => <div key={k + w} className="linked"><label className="f">{q}<small>{hint}</small><textarea value={r?.[k] ?? ""} onChange={(e) => save({ [k]: e.target.value })} /></label><Links text={r?.[k]} /></div>)}
             <div className="row"><button type="button" className="btn go" disabled={!!r?.done} style={r?.done ? { opacity: 0.6 } : undefined} onClick={() => { act(() => save({ done: 1 })); toast(r?.focus ? "Review finished. Your focus is set for next week." : "Review finished.", { win: true }); go("today"); }}>{r?.done ? "Review finished" : "Finish review"}</button><span className="soft small">Saves as you type</span></div></section>
           <section><h2>The week in facts</h2>
             <div className="stats" style={{ margin: "16px 0 24px", flexWrap: "wrap", gap: "16px 32px" }}>

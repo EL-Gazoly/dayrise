@@ -1,6 +1,7 @@
 "use client";
 import { AnimatePresence, motion, useAnimate, useIsPresent, useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, isValidElement, type ComponentProps, type ReactNode } from "react";
+import { findUrls, shortUrl } from "@/lib/links";
 import { getVersion, subscribe } from "@/lib/store";
 import { getSync, subscribeSync } from "@/lib/sync";
 import { close, getUI, subscribeUI, undoLast } from "@/lib/ui";
@@ -58,8 +59,16 @@ export const Bar = ({ p, label }: { p: number; label: string }) => (
 /** iOS shows an empty date or time field as a blank box, so it gets words. */
 export const When = ({ none, ...p }: ComponentProps<"input"> & { none: string }) => <span className="when" data-empty={p.value ? undefined : none}><input {...p} /></span>;
 export const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
-  <label className="f">{label}{hint && <small>{hint}</small>}{children}</label>
+  isValidElement<{ value?: string }>(children) && children.type === "textarea"
+    // Always wrapped, so the box keeps its focus when the first address is typed.
+    ? <div className="linked"><label className="f">{label}{hint && <small>{hint}</small>}{children}</label><Links text={children.props.value} /></div>
+    : <label className="f">{label}{hint && <small>{hint}</small>}{children}</label>
 );
+/** A short, tappable link for each web address in a text. */
+export function Links({ text }: { text?: string }) {
+  const urls = findUrls(text ?? "");
+  return urls.length ? <div className="links">{urls.map((u) => <a key={u} href={u} title={u} target="_blank" rel="noopener noreferrer">{shortUrl(u)}</a>)}</div> : null;
+}
 /** Pill-shaped radio or checkbox group. */
 export function Pick<T extends string | number>({ name, legend, hint, options, value, onChange, multi }: {
   name: string; legend: string; hint?: string; options: [T, ReactNode, string?][]; value: T | T[] | undefined; onChange: (v: T) => void; multi?: boolean;

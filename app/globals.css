@@ -513,7 +513,16 @@ dialog.about::backdrop{background:#0a0e2a59}
 .did-card{margin-bottom:var(--s3)}.did-card .sect{margin:-8px 0 var(--s1);align-items:center}.did{background:transparent}
 
 /* A task done several times a day: one button for each time, under its title. */
-.card.dosed{flex-wrap:wrap}
+.card.tall{flex-wrap:wrap}
 .doses{width:100%;display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px;cursor:default}
 .dose{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);font-weight:600;font-size:var(--t2);color:var(--ink)}
 .dose[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--onact)}
+
+/* Steps and links under a task. */
+.steps{width:100%;list-style:none;margin:0;padding:0 12px 8px;cursor:default}
+.steps .ck{min-height:44px;display:flex;align-items:center;gap:12px;font-size:var(--t2);font-weight:600;overflow-wrap:anywhere;cursor:pointer}
+.steps .off{text-decoration:line-through;color:var(--soft)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.card .links{width:100%;padding:0 12px 12px}
+.linked{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.links a{display:inline-flex;align-items:center;min-height:40px;max-width:100%;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:var(--t2);font-weight:600;text-decoration:underline;overflow-wrap:anywhere}

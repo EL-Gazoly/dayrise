@@ -69,6 +69,11 @@ export function retime(id: string, before: Pick<Task, "times" | "ticks" | "statu
   const done = now.length > 0 && ticks.length === now.length;
   setTask(id, { ticks: ticks.length ? ticks : undefined, ...(done ? { status: "done", doneAt: t.doneAt ?? Date.now() } : now.length && t.status === "done" ? { status: "todo", doneAt: undefined } : {}) });
 }
+/** Ticks or unticks one step, on this day only. */
+export function tickSub(id: string, sub: string) {
+  const t = taskById(id);
+  if (t?.subs) setTask(id, { subs: t.subs.map((s) => (s.id === sub ? { ...s, d: s.d ? undefined : true } : s)) });
+}
 /** Ticks or unticks one time of the day. The task is done when all of them are. */
 export function tick(id: string, time: number) {
   const t = taskById(id);

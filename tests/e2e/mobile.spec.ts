@@ -111,3 +111,19 @@ test("a task three times a day is ticked one time at a time", async ({ page }) =
   await doses.nth(2).click();
   await expect(card(page, "Medicine")).toHaveClass(/done/);
 });
+
+test("steps are ticked on the task itself, and a long address becomes a short link", async ({ page }) => {
+  await start(page); await quickAdd(page, "Read https://www.example.com/a/very/long/path");
+  const c = card(page, "Read");
+  await expect(c.locator(".t")).toContainText("Read example.com/…");
+  await expect(c.getByRole("link", { name: "example.com/…" })).toHaveAttribute("href", "https://www.example.com/a/very/long/path");
+  await c.locator(".t").click();
+  await page.getByText("Steps, goal and notes").click();
+  await page.getByLabel("Add a step").fill("Chapter one"); await page.getByLabel("Add a step").press("Enter");
+  await page.getByLabel("Notes").fill("see https://docs.example.org/x");
+  await expect(page.locator("dialog").getByRole("link", { name: "docs.example.org/…" })).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await c.getByRole("checkbox", { name: "Chapter one" }).check();
+  await expect(c).toContainText("1 of 1 steps");
+  await expect(c.getByRole("link")).toHaveCount(2);
+});
