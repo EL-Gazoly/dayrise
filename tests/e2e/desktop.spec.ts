@@ -262,3 +262,18 @@ test("profiles: pick one when adding, and Insights says what you did", async ({ 
   await expect(did).toContainText("Send report");
   await expect(did).toContainText("Fix bug · worked on");
 });
+
+test("deleting the profile the board is filtered to brings everything back", async ({ page }) => {
+  await start(page, {});
+  const add = async (name: string) => {
+    await page.getByRole("button", { name: "Settings" }).first().click(); await page.getByRole("button", { name: "Edit profiles" }).click();
+    await page.getByLabel("New profile").fill(name); await page.getByRole("button", { name: "Add", exact: true }).click(); await page.getByRole("button", { name: "Close" }).last().click();
+  };
+  await add("Work"); await add("Study");
+  await quickAdd(page, "one #work", "two #study", "three");
+  await page.getByLabel("Filter by profile").selectOption({ label: "Work" });
+  await expect(card(page, "three")).toHaveCount(0);
+  await page.getByRole("button", { name: "Settings" }).first().click(); await page.getByRole("button", { name: "Edit profiles" }).click();
+  await page.getByRole("button", { name: "Delete Work" }).click(); await page.getByRole("button", { name: "Close" }).last().click();
+  await expect(card(page, "three")).toBeVisible(); await expect(card(page, "two")).toBeVisible();
+});

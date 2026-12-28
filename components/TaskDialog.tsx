@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { dayName, dow, duration, fmt, fromHM, key, toHM, today, validDate } from "@/lib/dates";
 import { changeStatus } from "@/lib/actions";
+import { getFocus, setFocusTask } from "@/lib/focus";
 import * as m from "@/lib/model";
 import { remindOn } from "@/lib/push";
 import { all, settings, uid } from "@/lib/store";
@@ -48,7 +49,11 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
         // Fields cleared for a single day of a repeat are stored as empty, so the series value does not show through.
         if (oneDay) m.setTask(tid, { ...c, notes: c.notes ?? "", pri: c.pri ?? 0, est: c.est ?? 0, at: c.at ?? -1, area: c.area ?? "", tag: c.tag ?? "", goal: c.goal ?? "", ms: c.ms ?? "", subs: c.subs ?? [] });
         else if (t.series) m.editSeries(t, c, rule);
-        else if (rule) { m.deleteForDay(t); tid = m.createTask(date, { ...c, rule, ord: t.ord }); }
+        else if (rule) {
+          m.deleteForDay(t); tid = m.createTask(date, { ...c, rule, ord: t.ord });
+          m.moveFocus(t.id, tid);
+          if (getFocus()?.task === t.id) setFocusTask(tid);
+        }
         else m.setTask(tid, { notes: undefined, pri: undefined, est: undefined, at: undefined, area: undefined, tag: undefined, goal: undefined, ms: undefined, subs: undefined, ...c });
         if (!m.taskById(tid)) return; // the new rule no longer covers this day
         if (date !== t.date && !(rule && !t.series)) m.setTask(tid, { date });

@@ -40,3 +40,12 @@ describe("what you did in a week", () => {
     expect(got()).toEqual([["Work", 2, 30, ["09 gym 30", "11 gym 0"]]]);
   });
 });
+
+describe("a task that becomes a repeat", () => {
+  it("keeps the time already logged on it", () => {
+    const a = m.createTask(T, { title: "gym", area: "w" });
+    focus(W, { [a]: 20, free: 5 }); focus(T, { [a]: 25 });
+    m.moveFocus(a, "new");
+    expect([m.dayOf(W).focus, m.dayOf(T).focus]).toEqual([{ new: 20, free: 5 }, { new: 25 }]);
+  });
+});

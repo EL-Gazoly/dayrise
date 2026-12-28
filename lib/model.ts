@@ -247,6 +247,14 @@ export const areas = () => [...all("area")].sort((a, b) => (a.ord ?? 0) - (b.ord
 /* ---------- weeks ---------- */
 export type Did = { date: DateKey; id: string; title: string; done: boolean; minutes: number };
 export type DidGroup = { area: Area | null; done: number; minutes: number; items: Did[] };
+/** Time logged on a task follows it when it is saved under a new id. */
+export function moveFocus(from: string, to: string) {
+  for (const d of all("day")) {
+    if (!d.focus?.[from]) continue;
+    const { [from]: minutes, ...rest } = d.focus;
+    put("day", d.id, { focus: { ...rest, [to]: (rest[to] ?? 0) + minutes } });
+  }
+}
 /** Finished tasks and focus time for a week, by profile. A task's current profile covers its past too. */
 export function whatIDid(week: DateKey): DidGroup[] {
   const groups = new Map<string, DidGroup>();

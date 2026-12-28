@@ -45,7 +45,7 @@ function SyncSection() {
 
 export function SettingsDialog() {
   const synced = useSync().status !== "off", c = settings(), file = useRef<HTMLInputElement>(null), [pending, setPending] = useState<string | null>(null), [erase, setErase] = useState(false);
-  const [on, setOn] = useState(remindOn), inst = useSyncExternalStore(subscribeInstall, getInstall, getInstall), samples = all("series").filter((s) => s.sample && !s.end);
+  const [reloading, setReloading] = useState(false), [on, setOn] = useState(remindOn), inst = useSyncExternalStore(subscribeInstall, getInstall, getInstall), samples = all("series").filter((s) => s.sample && !s.end);
   const minutes = (k: "work" | "short" | "long", label: string) => <Field label={label}><input type="number" min={1} max={180} defaultValue={c[k]} onBlur={(e) => { const n = Math.round(+e.target.value); if (n >= 1 && n <= 180) set({ [k]: n }); else e.target.value = String(c[k]); }} /></Field>;
   const choose = (v: boolean) => { setRemind(v); setOn(v); };
   const remind = async (v: boolean) => {
@@ -75,7 +75,7 @@ export function SettingsDialog() {
       <div className="g3">{minutes("work", "Focus")}{minutes("short", "Break")}{minutes("long", "Long break")}</div>
       <Toggle label="Chime when time is up" checked={c.sound} onChange={(sound) => set({ sound })} />
       </section><section className="group"><SyncSection /></section>
-      <section className="group"><div><button type="button" className="btn" onClick={() => void reloadApp()}>Reload app</button><p className="hint" style={{ marginTop: 8 }}>Gets the latest version. Your tasks stay.</p></div></section>
+      <section className="group"><div><button type="button" className="btn" disabled={reloading} onClick={() => { setReloading(true); void reloadApp(); }}>{reloading ? "Reloading…" : "Reload app"}</button><p className="hint" style={{ marginTop: 8 }}>Gets the latest version when the connection is good. Your tasks stay.</p></div></section>
       <section className="group"><h3>Your data</h3>
       <p className="hint">{isPersisted() ? synced ? "Saved in this browser first, then in your database. An export is a separate backup." : "Everything is stored in this browser, on this device. Export now and then as a backup, or to move to another device." : "This browser is blocking storage, so changes last only until you close the page. Export before you leave."}</p>
       <div className="row"><button type="button" className="btn" onClick={() => download(`dayrise-${today()}.json`, serialize(), "application/json")}>Export backup</button><button type="button" className="btn" onClick={() => file.current?.click()}>Import backup</button>

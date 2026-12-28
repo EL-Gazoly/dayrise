@@ -166,7 +166,7 @@ function Column({ zone, title, tasks, empty, children }: { zone: string; title: 
 }
 function Board({ date, tasks }: { date: string; tasks: Task[] }) {
   // Follows the board's filter; otherwise the last choice stays for the next task.
-  const filter = useUI().area, [profile, setProfile] = useState(filter), [was, setWas] = useState(filter);
+  const chosen = useUI().area, filter = get("area", chosen) ? chosen : "", [profile, setProfile] = useState(filter), [was, setWas] = useState(filter);
   if (was !== filter) { setWas(filter); setProfile(filter); }
   const lane = settings().top3, tops = m.tasksOn(date).filter((t) => t.top), rest = tasks.filter((t) => !lane || !t.top);
   const of = (s: string) => rest.filter((t) => t.status === s);
@@ -186,8 +186,9 @@ function Board({ date, tasks }: { date: string; tasks: Task[] }) {
           <QuickAdd id="quick" label="Add a task" placeholder="Call Sam 15m @14:30 !" onAdd={(s) => {
             const o = m.parseQuick(s), into = o.area ?? (get("area", profile)?.id);
             act(() => m.createTask(date, { ...o, area: into }));
-            if (o.rule) toast(`Repeats ${o.rule.type === "daily" ? "every day" : o.rule.type === "weekdays" ? "every weekday" : "weekly"}`, { undo: true });
-            else if (filter && into !== filter) toast(`Added to ${get("area", into)?.name ?? "no profile"}`, { undo: true });
+            const hidden = filter && into !== filter ? `Added to ${get("area", into)?.name ?? "no profile"}` : "";
+            const repeats = o.rule ? `Repeats ${o.rule.type === "daily" ? "every day" : o.rule.type === "weekdays" ? "every weekday" : "weekly"}` : "";
+            if (hidden || repeats) toast([hidden, repeats].filter(Boolean).join(". "), { undo: true });
           }}>
             {m.areas().length > 0 && <select aria-label="Profile for the new task" value={get("area", profile) ? profile : ""} onChange={(e) => setProfile(e.target.value)}><option value="">No profile</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
           </QuickAdd>
@@ -250,7 +251,7 @@ function TimeBlocks({ date, tasks }: { date: string; tasks: Task[] }) {
 }
 
 export default function Today() {
-  const { date, board, area } = useUI(), all = m.tasksOn(date), touch = useRef<number[]>([]);
+  const ui = useUI(), { date, board } = ui, area = get("area", ui.area) ? ui.area : "", all = m.tasksOn(date), touch = useRef<number[]>([]);
   const habits = m.activeHabits().filter((b) => m.due(b, date) || m.markOf(b.id, date));
   const used = m.areas().filter((a) => a.id === area || all.some((t) => t.area === a.id)), tasks = area ? all.filter((t) => t.area === area) : all;
   const View = { board: Board, time: TimeBlocks, matrix: Matrix }[board], day = useSlide<HTMLDivElement>(date), tab = useSlide<HTMLDivElement>(["board", "time", "matrix"].indexOf(board));
