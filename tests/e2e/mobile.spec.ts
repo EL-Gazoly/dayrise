@@ -53,12 +53,15 @@ test("with the keyboard up, a sheet fits what is left of the screen", async ({ p
   });
   await page.goto("/"); await page.getByRole("button", { name: "Start empty" }).click(); await expect(page.locator("dialog")).toHaveCount(0);
   await page.locator("#fab").click(); await expect(page.locator("#title")).toBeFocused();
+  // A page panned under a sheet is put back; left there, iOS reports a sliver as the view and the sheet shrinks.
+  await page.evaluate(() => { window.scrollTo = ((_x: number, y: number) => { document.documentElement.dataset.back = String(y); }) as typeof window.scrollTo; });
   for (const panned of [false, true]) {
     const see = await page.evaluate((panned) => {
       const vv = window.visualViewport as unknown as { height: number; offsetTop: number }, full = innerHeight;
       vv.height = full - 340; vv.offsetTop = panned ? 340 : 0; (vv as unknown as EventTarget).dispatchEvent(new Event("resize"));
       return { top: vv.offsetTop, bottom: vv.offsetTop + vv.height };
     }, panned);
+    if (panned) await expect(page.locator("html")).toHaveAttribute("data-back", "0");
     for (const part of [".dh", "#title", ".df"]) await expect.poll(async () => { const b = (await page.locator("dialog " + part).boundingBox())!; return b.y >= see.top && b.y + b.height <= see.bottom + 1; }, { message: `${part}, panned ${panned}` }).toBe(true);
   }
 });

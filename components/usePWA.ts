@@ -29,17 +29,22 @@ function watchKeyboard() {
   const vv = window.visualViewport;
   if (!vv) return () => {};
   const root = document.documentElement;
+  let home = 0; // where the page was before the keyboard came
+  const keep = () => { if (!("kb" in root.dataset)) home = scrollY; };
   const measure = () => {
     if (vv.scale > 1.01) return; // pinch zoom is not a keyboard
     const up = root.clientHeight - vv.height > 150, was = "kb" in root.dataset;
     root.style.setProperty("--vvh", Math.round(vv.height) + "px");
     root.style.setProperty("--vvt", Math.round(vv.offsetTop) + "px");
     if (up) root.dataset.kb = ""; else delete root.dataset.kb;
+    // Under a sheet the page has no reason to be panned. Put it back, or iOS keeps reporting a sliver as the view.
+    if (up && vv.offsetTop > 0 && document.querySelector("dialog")) scrollTo(scrollX, home);
     // A field low in a sheet would otherwise be left behind the keyboard.
     if (up && !was) requestAnimationFrame(() => (document.activeElement?.closest(".db") ? document.activeElement.scrollIntoView({ block: "nearest" }) : undefined));
   };
+  document.addEventListener("focusin", keep);
   vv.addEventListener("resize", measure); vv.addEventListener("scroll", measure);
-  return () => { vv.removeEventListener("resize", measure); vv.removeEventListener("scroll", measure); };
+  return () => { document.removeEventListener("focusin", keep); vv.removeEventListener("resize", measure); vv.removeEventListener("scroll", measure); };
 }
 
 const SEEN = "dayrise-reminded";
