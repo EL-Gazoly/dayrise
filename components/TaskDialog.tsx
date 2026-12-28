@@ -5,7 +5,7 @@ import { changeStatus } from "@/lib/actions";
 import * as m from "@/lib/model";
 import { remindOn } from "@/lib/push";
 import { all, settings, uid } from "@/lib/store";
-import { act, close, toast } from "@/lib/ui";
+import { act, close, getUI, toast } from "@/lib/ui";
 import type { Content, RuleInput, Status, Sub } from "@/lib/types";
 import { When, Field, Icon, IconButton, Modal, Pick, Toggle } from "./ui";
 
@@ -20,7 +20,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
   const [repeat, setRepeat] = useState<Repeat>(t?.repeat?.type ?? "none"), [days, setDays] = useState<number[]>(t?.repeat?.days?.length ? t.repeat.days : [dow(t?.date ?? start)]);
   const [scope, setScope] = useState<"one" | "all">("all"), [asking, setAsking] = useState(false);
   const [est, setEst] = useState(init.est ? String(init.est) : ""), [at, setAt] = useState(toHM(init.at)), [pri, setPri] = useState(init.pri ?? 0), [top, setTop] = useState(!!init.top);
-  const [area, setArea] = useState(init.area ?? ""), [tag, setTag] = useState(init.tag ?? ""), [urgent, setUrgent] = useState(!!init.urgent), [imp, setImp] = useState(!!init.imp);
+  const [area, setArea] = useState(init.area ?? (t ? "" : getUI().area)), [tag, setTag] = useState(init.tag ?? ""), [urgent, setUrgent] = useState(!!init.urgent), [imp, setImp] = useState(!!init.imp);
   const [goal, setGoal] = useState(init.goal ?? ""), [ms, setMs] = useState(init.ms ?? ""), [notes, setNotes] = useState(init.notes ?? ""), [remind, setRemind] = useState(() => localTime(t?.remindAt)), [subs, setSubs] = useState<Sub[]>(init.subs ?? []), [sub, setSub] = useState("");
   const goals = all("goal").filter((g) => !g.done || g.id === goal), milestones = goal ? m.milestonesOf(goal) : [], tags = [...new Set([...all("task"), ...all("series")].map((x) => x.tag).filter(Boolean))] as string[];
   const addSub = () => { if (sub.trim()) { setSubs([...subs, { id: uid(), t: sub.trim() }]); setSub(""); } };
@@ -63,7 +63,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
     if (full) toast("Saved. Top 3 is already full, so it’s in your list.");
   };
   const del = () => { if (!t) return; if (t.series && !asking) return setAsking(true); close(); act(() => m.deleteForDay(t), t.series ? "Removed from this day" : "Task deleted"); };
-  const detail = !!(goal || tag || notes || subs.length || urgent || imp || area);
+  const detail = !!(goal || tag || notes || subs.length || urgent || imp);
 
   return (
     <Modal title={t ? "Edit task" : "New task"} onSubmit={save} footer={asking && t ? (
@@ -72,6 +72,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
       <input enterKeyHint="done" id="title" className="big" data-focus required maxLength={300} autoComplete="off" aria-label="Title" placeholder="What needs doing?" value={title} onChange={(e) => setTitle(e.target.value)} />
       {t?.series && <Pick name="scope" legend="Change" options={[["all", "This and later days"], ["one", "Just this day"]]} value={scope} onChange={setScope} />}
       <div className="group">
+      {m.areas().length > 0 && <Field label="Profile"><select value={area} onChange={(e) => setArea(e.target.value)}><option value="">None</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>}
       <div className="g2"><Field label="Date"><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field label="Repeat"><select disabled={oneDay} value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekly">Every week</option><option value="custom">Custom days</option></select></Field></div>
       {(repeat === "custom" || repeat === "weekly") && !oneDay && <Pick name="days" legend={repeat === "weekly" ? "On" : "On these days"} multi={repeat === "custom"} options={weekDays().map((d) => [d, dayName(d), dayName(d, "long")])} value={repeat === "weekly" ? days[0] : days} onChange={(d) => setDays(repeat === "weekly" ? [d] : days.includes(d) ? days.filter((x) => x !== d) : [...days, d])} />}
@@ -85,12 +86,12 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
       <Pick name="status" legend="Status" options={[["todo", "To do"], ["doing", "In progress"], ["done", "Done"]]} value={status} onChange={setStatus} />
       <Toggle label="One of today’s Top 3" checked={top} onChange={setTop} />
       </div>
-      <details className="group" open={detail || undefined}><summary>Steps, area, goal and notes</summary><div className="stack" style={{ paddingTop: 8 }}>
+      <details className="group" open={detail || undefined}><summary>Steps, goal and notes</summary><div className="stack" style={{ paddingTop: 8 }}>
         <fieldset className="f"><legend style={{ padding: 0, marginBottom: 8 }}>Steps</legend>
           {subs.map((s, i) => <div key={s.id} className="sub"><input type="checkbox" aria-label={`Done: ${s.t}`} checked={!!s.d} onChange={(e) => setSubs(subs.map((x) => (x.id === s.id ? { ...x, d: e.target.checked || undefined } : x)))} /><input aria-label={`Step ${i + 1}`} value={s.t} onChange={(e) => setSubs(subs.map((x) => (x.id === s.id ? { ...x, t: e.target.value } : x)))} /><IconButton n="x" label={`Remove step ${s.t}`} onClick={() => setSubs(subs.filter((x) => x.id !== s.id))} /></div>)}
           <div className="sub"><input id="newsub" aria-label="Add a step" placeholder="Add a step" value={sub} onChange={(e) => setSub(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSub(); } }} /><button type="button" className="ib" aria-label="Add step" onClick={addSub}><Icon n="plus" /></button></div></fieldset>
         <fieldset className="f"><legend style={{ padding: 0, marginBottom: 8 }}>Eisenhower matrix</legend><div className="pick"><label><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /><span>Urgent</span></label><label><input type="checkbox" checked={imp} onChange={(e) => setImp(e.target.checked)} /><span>Important</span></label></div></fieldset>
-        <div className="g2"><Field label="Life area"><select value={area} onChange={(e) => setArea(e.target.value)}><option value="">None</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field><Field label="Tag"><input list="tags" autoComplete="off" value={tag} onChange={(e) => setTag(e.target.value)} /></Field></div><datalist id="tags">{tags.map((x) => <option key={x} value={x} />)}</datalist>
+        <Field label="Tag"><input list="tags" autoComplete="off" value={tag} onChange={(e) => setTag(e.target.value)} /></Field><datalist id="tags">{tags.map((x) => <option key={x} value={x} />)}</datalist>
         {goals.length > 0 && <div className="g2"><Field label="Goal"><select value={goal} onChange={(e) => { setGoal(e.target.value); setMs(""); }}><option value="">None</option>{goals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}</select></Field>{milestones.length > 0 && <Field label="Milestone"><select value={ms} onChange={(e) => setMs(e.target.value)}><option value="">None</option>{milestones.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></Field>}</div>}
         <Field label="Notes"><textarea value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
       </div></details>

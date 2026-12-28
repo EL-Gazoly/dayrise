@@ -71,3 +71,12 @@ test("a phone has four tabs below, and Search and Settings above", async ({ page
   await expect(page.locator("#nav").getByRole("link")).toHaveCount(4); await expect(page.locator("#nav").getByRole("button")).toHaveCount(0);
   await page.locator("#tools").getByRole("button", { name: "Settings" }).click(); await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
 });
+
+test("Reload app restarts the page and keeps the tasks", async ({ page }) => {
+  await start(page); await quickAdd(page, "Keep me");
+  await page.getByRole("button", { name: "Settings" }).first().click();
+  await page.evaluate(() => { (window as { old?: boolean }).old = true; });
+  await page.getByRole("button", { name: "Reload app" }).click();
+  await expect.poll(() => page.evaluate(() => (window as { old?: boolean }).old ?? false).catch(() => true)).toBe(false);
+  await expect(card(page, "Keep me")).toBeVisible();
+});

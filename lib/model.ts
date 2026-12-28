@@ -1,7 +1,7 @@
 import { add, between, dow, today, weekStartOf, type DateKey } from "./dates";
 import { occId, occurs, ruleAt } from "./repeat";
 import { all, get, memo, put, raw, remove, settings, uid } from "./store";
-import type { Content, Day, Goal, Habit, Mark, Milestone, Rule, RuleInput, Series, Status, Task, TaskRec } from "./types";
+import type { Area, Content, Day, Goal, Habit, Mark, Milestone, Rule, RuleInput, Series, Status, Task, TaskRec } from "./types";
 
 export { occId, occurs, ruleAt };
 
@@ -245,6 +245,32 @@ export const AREA_COLORS = ["#2a78d6", "#eb6834", "#12915f", "#d99a00", "#c2459b
 export const areas = () => [...all("area")].sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0));
 
 /* ---------- weeks ---------- */
+export type Did = { date: DateKey; id: string; title: string; done: boolean; minutes: number };
+export type DidGroup = { area: Area | null; done: number; minutes: number; items: Did[] };
+/** Finished tasks and focus time for a week, by profile. A task's current profile covers its past too. */
+export function whatIDid(week: DateKey): DidGroup[] {
+  const groups = new Map<string, DidGroup>();
+  const add_ = (area: string | undefined, item: Did) => {
+    const a = get("area", area) ?? null, key = a?.id ?? "";
+    let g = groups.get(key);
+    if (!g) groups.set(key, (g = { area: a, done: 0, minutes: 0, items: [] }));
+    g.items.push(item); g.minutes += item.minutes; if (item.done) g.done++;
+  };
+  for (let i = 0; i < 7; i++) {
+    const date = add(week, i), focus = { ...(dayOf(date).focus ?? {}) };
+    for (const t of tasksOn(date)) {
+      const done = t.status === "done", minutes = focus[t.id] ?? 0;
+      delete focus[t.id];
+      if (done || minutes) add_(t.area, { date, id: t.id, title: t.title, done, minutes });
+    }
+    // What is left was timed on a task that now sits on another day, is gone, or was never chosen.
+    for (const [id, minutes] of Object.entries(focus)) {
+      const t = id === "free" ? undefined : taskById(id);
+      add_(t?.area, { date, id, title: t?.title ?? (id === "free" ? "Focus without a task" : "Deleted task"), done: false, minutes });
+    }
+  }
+  return [...areas(), null].flatMap((a) => groups.get(a?.id ?? "") ?? []);
+}
 export const weekOf = (d: DateKey) => weekStartOf(d, settings().weekStart);
 export const reviewOf = (week: DateKey) => get("review", "w_" + week);
 /** A review is offered on the last day of a week and the first two days after it. */

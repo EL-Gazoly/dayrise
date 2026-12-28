@@ -61,7 +61,7 @@ export function Goals() {
   const goals = [...all("goal")].sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0)), active = goals.filter((g) => !g.done), done = goals.filter((g) => g.done);
   return (
     <>
-      <PageHead title="Goals"><button type="button" className="btn" onClick={() => open({ type: "areas" })}>Life areas</button><button type="button" className="btn go" onClick={() => open({ type: "goal" })}><Icon n="plus" />New goal</button></PageHead>
+      <PageHead title="Goals"><button type="button" className="btn" onClick={() => open({ type: "areas" })}>Profiles</button><button type="button" className="btn go" onClick={() => open({ type: "goal" })}><Icon n="plus" />New goal</button></PageHead>
       <div className="wrap"><Tabs at="goals" />
         {!goals.length && <div className="empty"><h2>What do you want to be true a few months from now?</h2><p>Write one goal, why it matters, and two or three milestones. Link tasks and habits to it, and the progress bar moves by itself as you do the daily work.</p><button type="button" className="btn go" onClick={() => open({ type: "goal" })}>Set your first goal</button></div>}
         {[...m.areas(), null].map((a) => {

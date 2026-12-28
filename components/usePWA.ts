@@ -5,7 +5,7 @@ import { today } from "@/lib/dates";
 import { notify } from "@/lib/focus";
 import { tasksOn } from "@/lib/model";
 import { enablePush, remindOn, setRemind } from "@/lib/push";
-import { all, get, records, subscribe } from "@/lib/store";
+import { all, get, records, saveNow, subscribe } from "@/lib/store";
 
 interface InstallEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
 type Install = { state: "manual" | "ready" | "installed"; ios: boolean };
@@ -17,6 +17,14 @@ export const subscribeInstall = (f: () => void) => { listeners.add(f); return ()
 export async function install() {
   await event?.prompt();
   if ((await event?.userChoice)?.outcome === "accepted") setInst({ state: "installed" });
+}
+
+/** An installed app has no reload button and can sit on an old version for days. Saved first, so nothing is lost;
+    the page itself is always fetched from the network when there is one. */
+export async function reloadApp() {
+  saveNow();
+  try { await Promise.race([(await navigator.serviceWorker?.getRegistration())?.update(), new Promise((r) => setTimeout(r, 3000))]); } catch { /* offline */ }
+  location.reload();
 }
 
 /** The number on the Home Screen icon: today's unfinished tasks. It needs the same permission as reminders. */

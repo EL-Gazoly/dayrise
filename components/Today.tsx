@@ -144,11 +144,12 @@ function HabitChip({ b, date }: { b: Habit; date: string }) {
   );
 }
 
-export function QuickAdd({ onAdd, label, placeholder, id }: { onAdd: (s: string) => void; label: string; placeholder: string; id?: string }) {
+export function QuickAdd({ onAdd, label, placeholder, id, children }: { onAdd: (s: string) => void; label: string; placeholder: string; id?: string; children?: ReactNode }) {
   const [s, set] = useState("");
   return (
     <form className="quick" onSubmit={(e) => { e.preventDefault(); if (s.trim()) { onAdd(s.trim()); set(""); } }}>
       <input id={id} value={s} onChange={(e) => set(e.target.value)} aria-label={label} placeholder={placeholder} autoComplete="off" enterKeyHint="done" maxLength={300} />
+      {children}
       <button className="ib" aria-label={label}><Icon n="plus" /></button>
     </form>
   );
@@ -164,6 +165,9 @@ function Column({ zone, title, tasks, empty, children }: { zone: string; title: 
   );
 }
 function Board({ date, tasks }: { date: string; tasks: Task[] }) {
+  // Follows the board's filter; otherwise the last choice stays for the next task.
+  const filter = useUI().area, [profile, setProfile] = useState(filter), [was, setWas] = useState(filter);
+  if (was !== filter) { setWas(filter); setProfile(filter); }
   const lane = settings().top3, tops = m.tasksOn(date).filter((t) => t.top), rest = tasks.filter((t) => !lane || !t.top);
   const of = (s: string) => rest.filter((t) => t.status === s);
   return (
@@ -180,10 +184,13 @@ function Board({ date, tasks }: { date: string; tasks: Task[] }) {
       <div className="cols">
         <Column zone="todo" title="To do" tasks={of("todo")} empty={tasks.length ? "All picked up." : "Add your first task below."}>
           <QuickAdd id="quick" label="Add a task" placeholder="Call Sam 15m @14:30 !" onAdd={(s) => {
-            const o = m.parseQuick(s);
-            act(() => m.createTask(date, o));
+            const o = m.parseQuick(s), into = o.area ?? (get("area", profile)?.id);
+            act(() => m.createTask(date, { ...o, area: into }));
             if (o.rule) toast(`Repeats ${o.rule.type === "daily" ? "every day" : o.rule.type === "weekdays" ? "every weekday" : "weekly"}`, { undo: true });
-          }} />
+            else if (filter && into !== filter) toast(`Added to ${get("area", into)?.name ?? "no profile"}`, { undo: true });
+          }}>
+            {m.areas().length > 0 && <select aria-label="Profile for the new task" value={get("area", profile) ? profile : ""} onChange={(e) => setProfile(e.target.value)}><option value="">No profile</option>{m.areas().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
+          </QuickAdd>
         </Column>
         <Column zone="doing" title="In progress" tasks={of("doing")} empty="Drag here what you’re working on." />
         <Column zone="done" title="Done" tasks={of("done")} empty="Finished tasks land here." />
@@ -263,7 +270,7 @@ export default function Today() {
             <About k={board} />
           </div>
           <div className="row">
-            {(used.length > 1 || area) && <select aria-label="Filter by area" value={area} onChange={(e) => setUI({ area: e.target.value })}><option value="">All areas</option>{used.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
+            {(used.length > 1 || area) && <select aria-label="Filter by profile" value={area} onChange={(e) => setUI({ area: e.target.value })}><option value="">All profiles</option>{used.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
             <button type="button" className="btn go desk" title="New task (N)" onClick={() => open({ type: "task", date })}><Icon n="plus" />New task</button>
           </div>
         </div>
