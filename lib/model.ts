@@ -51,7 +51,7 @@ export function setTask(id: string, patch: Partial<TaskRec>) {
   }
   // Ticks belong to the day they were made on.
   const was = patch.date ? taskById(id) : undefined;
-  if (was?.times?.length && was.date !== patch.date) patch = { ...patch, ticks: undefined, ...(was.status === "done" ? { status: "todo" as const, doneAt: undefined } : {}) };
+  if (was?.times?.length && was.date !== patch.date) patch = { ...patch, ticks: undefined, ...(was.status === "done" || was.ticks?.length ? { status: "todo" as const, doneAt: undefined } : {}) };
   if (get("task", id)) { put("task", id, patch); return; }
   const o = parseOcc(id);
   if (o) put("task", id, { series: o.series, date: o.date, status: "todo", ...patch });
@@ -71,19 +71,19 @@ export function retime(id: string, before: Pick<Task, "times" | "ticks" | "statu
   // Same number of times: they were corrected in place, so each keeps its tick.
   const ticks = old.length === now.length ? now.filter((_, i) => had.includes(old[i])) : now.filter((x) => had.includes(x));
   const done = now.length > 0 && ticks.length === now.length;
-  setTask(id, { ticks: ticks.length ? ticks : undefined, ...(done ? { status: "done", doneAt: t.doneAt ?? Date.now() } : now.length && t.status === "done" ? { status: "todo", doneAt: undefined } : {}) });
+  setTask(id, { ticks: ticks.length ? ticks : undefined, ...(done ? { status: "done", doneAt: t.doneAt ?? Date.now() } : now.length && t.status === "done" ? { status: ticks.length ? "doing" : "todo", doneAt: undefined } : {}) });
 }
 /** Ticks or unticks one step, on this day only. */
 export function tickSub(id: string, sub: string) {
   const t = taskById(id);
   if (t?.subs) setTask(id, { subs: t.subs.map((s) => (s.id === sub ? { ...s, d: s.d ? undefined : true } : s)) });
 }
-/** Ticks or unticks one time of the day. The task is done when all of them are. */
+/** Ticks or unticks one time of the day. The first puts the task in progress, the last finishes it. */
 export function tick(id: string, time: number) {
   const t = taskById(id);
   if (!t?.times?.length) return;
   const had = t.ticks ?? [], ticks = had.includes(time) ? had.filter((x) => x !== time) : [...had, time].sort((a, b) => a - b);
-  const done = t.times.every((x) => ticks.includes(x)), status = done ? "done" : t.status === "done" ? "todo" : t.status;
+  const done = t.times.every((x) => ticks.includes(x)), status = done ? "done" : ticks.length ? "doing" : "todo";
   setTask(id, { ticks: ticks.length ? ticks : undefined, status, doneAt: done ? (t.doneAt ?? Date.now()) : undefined });
 }
 export function deleteForDay(t: Task) {

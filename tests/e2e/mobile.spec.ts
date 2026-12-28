@@ -108,6 +108,7 @@ test("a task three times a day is ticked one time at a time", async ({ page }) =
   await doses.nth(0).click(); await doses.nth(1).click();
   await expect(doses.nth(0)).toHaveAttribute("aria-pressed", "true");
   await expect(card(page, "Medicine")).not.toHaveClass(/done/);
+  await expect(page.locator(`[data-drop="doing"] [data-card]`)).toHaveCount(1);
   await doses.nth(2).click();
   await expect(card(page, "Medicine")).toHaveClass(/done/);
 });

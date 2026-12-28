@@ -15,12 +15,12 @@ describe("several times a day", () => {
   it("is done only once every time is ticked, and each day starts fresh", () => {
     const id = pill();
     m.tick(id, 480); m.tick(id, 840);
-    expect([day().status, day().ticks]).toEqual(["todo", [480, 840]]);
+    expect([day().status, day().ticks]).toEqual(["doing", [480, 840]]);
     m.tick(id, 1200);
     expect(day().status).toBe("done");
     expect([day(next).status, day(next).ticks]).toEqual(["todo", undefined]);
     m.tick(id, 840);
-    expect([day().status, day().ticks]).toEqual(["todo", [480, 1200]]);
+    expect([day().status, day().ticks]).toEqual(["doing", [480, 1200]]);
   });
   it("ticks or clears them all with the task's own checkbox", () => {
     const id = pill();
@@ -55,7 +55,7 @@ describe("changing the times or the day", () => {
   it("reopens a finished task when a time is added", () => {
     const id = m.createTask(T, { title: "p", times: [480] });
     m.tick(id, 480); change(id, [480, 1200]);
-    expect(m.taskById(id)).toMatchObject({ status: "todo", ticks: [480] });
+    expect(m.taskById(id)).toMatchObject({ status: "doing", ticks: [480] });
   });
   it("finishes it when the only time left to do is removed", () => {
     const id = m.createTask(T, { title: "p", times: [480, 1200] });
@@ -88,5 +88,20 @@ describe("time blocks", () => {
     const id = m.createTask(T, { title: "p", times: [480] });
     dropTask(id, "time", { minutes: 600, visible: [] });
     expect(m.taskById(id)?.at).toBeUndefined();
+  });
+});
+
+describe("moves by itself", () => {
+  it("to In progress with the first tick, Done with the last, and back again", () => {
+    const id = pill(), s = () => m.taskById(id)!.status;
+    m.tick(id, 480); expect(s()).toBe("doing");
+    m.tick(id, 840); m.tick(id, 1200); expect(s()).toBe("done");
+    m.tick(id, 840); expect(s()).toBe("doing");
+    m.tick(id, 480); m.tick(id, 1200); expect(s()).toBe("todo");
+  });
+  it("back to To do when it goes to another day", () => {
+    const id = m.createTask("2026-03-10", { title: "p", times: [480, 900] });
+    m.tick(id, 480); m.rollOver(m.tasksOn("2026-03-10")); expect(m.taskById(id)?.status).toBe("todo");
+    m.tick(id, 480); m.setTask(id, { date: next }); expect(m.taskById(id)?.status).toBe("todo");
   });
 });
