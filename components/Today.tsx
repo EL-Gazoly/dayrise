@@ -196,7 +196,7 @@ function Board({ date, tasks }: { date: string; tasks: Task[] }) {
 const QUADS = [["11", "Do first", "Urgent and important"], ["01", "Schedule", "Important, not urgent. Goals live here."], ["10", "Hand off or batch", "Urgent, not important"], ["00", "Let go", "Neither. Is it worth keeping?"]];
 const unsorted = (t: Task) => t.urgent === undefined && t.imp === undefined;
 const Matrix = ({ tasks }: { tasks: Task[] }) => (
-  <div className="matrix">{tasks.some(unsorted) && <div className="tray"><Column zone="unsorted" title="Not sorted yet" tasks={tasks.filter(unsorted)} empty=""><p className="hint" style={{ padding: "8px 8px 0" }}>Drag each one where it belongs.</p></Column></div>}{QUADS.map(([q, title, sub]) => (
+  <div className="matrix">{tasks.some(unsorted) && <div className="tray"><Column zone="unsorted" title="Not sorted yet" tasks={tasks.filter(unsorted)} empty=""><p className="hint" style={{ padding: "8px 0 0" }}>Drag each one where it belongs.</p></Column></div>}{QUADS.map(([q, title, sub]) => (
     <section key={q} className="quad" data-drop={"q" + q} aria-label={title}><header><h3>{title}</h3><p className="small soft">{sub}</p></header>
       <ul className="list">{tasks.filter((t) => !unsorted(t) && +!!t.urgent + "" + +!!t.imp === q).map((t) => <Card key={t.id} t={t} />)}</ul></section>
   ))}</div>
@@ -225,7 +225,7 @@ function TimeBlocks({ date, tasks }: { date: string; tasks: Task[] }) {
   return (
     <div className="time">
       <Column zone="unsched" title="Not scheduled" tasks={off} empty="Everything has a time.">
-        <p className="hint" style={{ padding: "8px 8px 0" }}>Drag a task onto the day, or pick an hour to add one there.{total > 0 && ` ${duration(total)} blocked.`}</p>
+        <p className="hint" style={{ padding: "8px 0 0" }}>Drag a task onto the day, or pick an hour to add one there.{total > 0 && ` ${duration(total)} blocked.`}</p>
       </Column>
       <div className="tl" data-drop="time" data-from={from} style={{ height: (to - from) * HOUR }}>
         {Array.from({ length: to - from }, (_, i) => (
