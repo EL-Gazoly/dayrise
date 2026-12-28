@@ -67,7 +67,7 @@ export function Card({ t }: { t: Task }) {
       </button>
       {t.status !== "done" && <button type="button" className="play" aria-label={`Focus on ${t.title}`} title="Start a focus timer" onClick={() => startFocus(t.id)}><Icon n="timer" /></button>}
       <span className="grip" aria-hidden="true"><Icon n="grip" /></span>
-      {!!t.times?.length && <div className="doses" role="group" aria-label={`Times for ${t.title}`}>{t.times.map((time) => { const on = !!t.ticks?.includes(time); return (
+      {!!t.times?.length && <div className="doses" role="group" aria-label={`Times for ${t.title}`}>{t.times.map((time) => { const on = t.status === "done" || !!t.ticks?.includes(time); return (
         <button key={time} type="button" className="dose" aria-pressed={on} onClick={(e) => tickTime(t, time, { x: e.clientX, y: e.clientY })}>{on ? "✓ " : ""}{clock(time)}</button>
       ); })}</div>}
     </motion.li>

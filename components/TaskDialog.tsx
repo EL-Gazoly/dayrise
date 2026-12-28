@@ -61,6 +61,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
         }
         else m.setTask(tid, { notes: undefined, pri: undefined, est: undefined, at: undefined, times: undefined, area: undefined, tag: undefined, goal: undefined, ms: undefined, subs: undefined, ...c });
         if (!m.taskById(tid)) return; // the new rule no longer covers this day
+        m.retime(tid, date === t.date ? t : { times: t.times, status: "todo" });
         if (date !== t.date && !(rule && !t.series)) m.setTask(tid, { date });
         if (changed || tid !== t.id) m.setTask(tid, { remindAt }); // one day's copy only
         if (isTop !== !!t.top || tid !== t.id) m.setTask(tid, { top: isTop || undefined });
@@ -68,7 +69,7 @@ export default function TaskDialog({ id, date: start = today(), preset = {} }: {
         if (status === "done" && tid !== t.id) m.setStatus(tid, "done");
       }, "Saved");
       const now = m.taskById(t.id);
-      if (status === "done" && now && now.status !== "done") changeStatus(now, "done");
+      if (status === "done" && t.status !== "done" && now && now.status !== "done") changeStatus(now, "done");
     }
     if (full) toast("Saved. Top 3 is already full, so it’s in your list.");
   };

@@ -123,8 +123,10 @@ export const eraseAll = () => importJSON(JSON.stringify({ app: "dayrise", recs: 
  * Saved in the same write as the records, so the cursor never claims changes this copy doesn't hold.
  * `acked` is the newest version of each record known to be on the server; anything newer here is pending.
  */
-interface SyncMeta { epoch: string | null; cursor: number; acked: Record<string, number> }
-const noMeta = (): SyncMeta => ({ epoch: null, cursor: 0, acked: {} });
+interface SyncMeta { epoch: string | null; cursor: number; acked: Record<string, number>; v?: number }
+/** Raise when records gain something an older app would drop: each device then fetches everything once more. */
+const DATA = 2;
+const noMeta = (): SyncMeta => ({ epoch: null, cursor: 0, acked: {}, v: DATA });
 let meta = noMeta();
 export const syncPoint = () => ({ epoch: meta.epoch, cursor: meta.cursor });
 export const pending = () => Object.values(recs).filter((r) => !(meta.acked[r.id] >= r.u));
@@ -152,11 +154,11 @@ export function applySync(o: { epoch: string; cursor: number; records: unknown[]
   return news.size;
 }
 /** Combines the bookkeeping of two saved copies whose records have been merged. */
-function adoptMeta(x: unknown) {
+export function adoptMeta(x: unknown) {
   const m = x as SyncMeta | undefined;
   if (typeof m?.epoch !== "string" || !Number.isSafeInteger(m.cursor) || !m.acked) return;
   if (meta.epoch && meta.epoch !== m.epoch) { meta = noMeta(); return; }
-  meta.epoch = m.epoch; meta.cursor = Math.max(meta.cursor, m.cursor);
+  meta.epoch = m.epoch; meta.cursor = Math.max(meta.cursor, m.v === DATA ? m.cursor : 0);
   for (const id in m.acked) ack(id, Number(m.acked[id]) || 0);
 }
 let wiped = false;

@@ -45,6 +45,9 @@ export function taskById(id: string): Task | undefined {
   return o ? tasksOn(o.date).find((t) => t.id === id) : undefined;
 }
 export function setTask(id: string, patch: Partial<TaskRec>) {
+  // Ticks belong to the day they were made on.
+  const was = patch.date ? taskById(id) : undefined;
+  if (was?.times?.length && was.date !== patch.date) patch = { ...patch, ticks: undefined, ...(was.status === "done" ? { status: "todo" as const, doneAt: undefined } : {}) };
   if (get("task", id)) { put("task", id, patch); return; }
   const o = parseOcc(id);
   if (o) put("task", id, { series: o.series, date: o.date, status: "todo", ...patch });
@@ -55,6 +58,16 @@ export function setStatus(id: string, status: Status) {
   // The task's own checkbox stands for every time of the day.
   const ticks = !t.times?.length ? {} : status === "done" ? { ticks: t.times } : t.status === "done" ? { ticks: undefined } : {};
   setTask(id, { status, doneAt: status === "done" ? (t.doneAt ?? Date.now()) : undefined, ...ticks });
+}
+/** Brings ticks and status in line after a task's times change. `before` is the task as it was. */
+export function retime(id: string, before: Pick<Task, "times" | "ticks" | "status">) {
+  const t = taskById(id), old = before.times ?? [], now = t?.times ?? [];
+  if (!t || !old.length || String(old) === String(now)) return;
+  const had = before.status === "done" ? old : (before.ticks ?? []);
+  // Same number of times: they were corrected in place, so each keeps its tick.
+  const ticks = old.length === now.length ? now.filter((_, i) => had.includes(old[i])) : now.filter((x) => had.includes(x));
+  const done = now.length > 0 && ticks.length === now.length;
+  setTask(id, { ticks: ticks.length ? ticks : undefined, ...(done ? { status: "done", doneAt: t.doneAt ?? Date.now() } : now.length && t.status === "done" ? { status: "todo", doneAt: undefined } : {}) });
 }
 /** Ticks or unticks one time of the day. The task is done when all of them are. */
 export function tick(id: string, time: number) {
