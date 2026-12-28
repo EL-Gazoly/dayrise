@@ -4,7 +4,7 @@ import { alertsBetween } from "@/lib/alerts";
 import { today } from "@/lib/dates";
 import { notify } from "@/lib/focus";
 import { tasksOn } from "@/lib/model";
-import { enablePush, remindOn } from "@/lib/push";
+import { enablePush, remindOn, setRemind } from "@/lib/push";
 import { all, get, records, subscribe } from "@/lib/store";
 
 interface InstallEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -78,7 +78,7 @@ export function usePWA(ready: boolean) {
   }, []);
   useEffect(() => {
     if (!ready) return;
-    if (remindOn()) void enablePush(); // tells the server this device's time zone
+    if (remindOn()) { setRemind(true); void enablePush(); } // keeps the choice on this device, and tells the server its time zone
     remind();
     const i = setInterval(remind, 20000), off = subscribe(badge);
     return () => { clearInterval(i); off(); };

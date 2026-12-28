@@ -40,6 +40,12 @@ describe("queueing", () => {
     expect(queue.mock.calls.length).toBeGreaterThan(1);
     expect(block()).not.toHaveLength(0);
   });
+  it("leaves a preview deployment out of it, as it may share the real database", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    await save(1, { at: 600 }); await plan(db, "owner", now);
+    await focus(db, "owner", { endsAt: now + 60000, title: "t", body: "b" }, now);
+    expect(queue).not.toHaveBeenCalled();
+  });
   it("does nothing without keys", async () => {
     vi.stubEnv("VAPID_PRIVATE_KEY", "");
     await save(1, { at: 600 }); await plan(db, "owner", now);
@@ -80,6 +86,7 @@ describe("focus timer", () => {
     expect(queue.mock.calls[0][2]).toMatchObject({ delaySeconds: 1500 });
     await deliver(db, msg, f.endsAt); await deliver(db, msg, f.endsAt);
     expect(sendPush).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(sendPush.mock.calls[0][1]).tag).toBe("focus:" + f.endsAt);
   });
   it("stays quiet after the timer is paused or stopped", async () => {
     await focus(db, "owner", f, now); await focus(db, "owner", { cancel: f.endsAt }, now);

@@ -47,8 +47,7 @@ export function SettingsDialog() {
   const synced = useSync().status !== "off", c = settings(), file = useRef<HTMLInputElement>(null), [pending, setPending] = useState<string | null>(null), [erase, setErase] = useState(false);
   const [on, setOn] = useState(remindOn), inst = useSyncExternalStore(subscribeInstall, getInstall, getInstall), samples = all("series").filter((s) => s.sample && !s.end);
   const minutes = (k: "work" | "short" | "long", label: string) => <Field label={label}><input type="number" min={1} max={180} defaultValue={c[k]} onBlur={(e) => { const n = Math.round(+e.target.value); if (n >= 1 && n <= 180) set({ [k]: n }); else e.target.value = String(c[k]); }} /></Field>;
-  // Kept on this device; the shared setting is updated too, which also redraws the badge.
-  const choose = (v: boolean) => { setRemind(v); setOn(v); set({ remind: v }); };
+  const choose = (v: boolean) => { setRemind(v); setOn(v); };
   const remind = async (v: boolean) => {
     if (!v) { choose(false); void disablePush(); return; }
     if (!("Notification" in window)) return toast(inst.ios && inst.state !== "installed" ? "On iPhone, add Dayrise to your Home Screen first, then turn this on." : "This browser has no notifications. Use the calendar file instead.");

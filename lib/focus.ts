@@ -73,7 +73,7 @@ export function finishFocus() {
     set(fresh("work", c.work, f.round, f.task));
     toast("Break’s over. Ready for another round?");
   }
-  notify(note.title, note.body, "focus");
+  notify(note.title, note.body, `focus:${f.endsAt}`);
   if (c.sound) chime();
 }
 

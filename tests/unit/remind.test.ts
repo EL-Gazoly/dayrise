@@ -14,3 +14,12 @@ describe("createTask with a reminder", () => {
     expect(m.tasksOn("2026-03-12")[0].remindAt).toBeUndefined();
   });
 });
+
+describe("a reminder on a repeat that does not fall on the chosen date", () => {
+  it("goes to the first day it does", () => {
+    // 2026-03-14 is a Saturday.
+    m.createTask("2026-03-14", { title: "a", remindAt: 123, rule: { type: "weekdays" } });
+    expect(m.tasksOn("2026-03-16")[0].remindAt).toBe(123);
+    expect(m.tasksOn("2026-03-17")[0].remindAt).toBeUndefined();
+  });
+});

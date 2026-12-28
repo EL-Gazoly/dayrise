@@ -10,8 +10,12 @@ const api = async (path: string, method: string, body?: unknown) => {
   return res.json();
 };
 
-/** "Notify me" is per device. Until it is chosen here, the old shared setting stands. */
-export const remindOn = () => { const v = read(ON); return v === null ? !!settings().remind : v === "1"; };
+/** "Notify me" is per device, and never on without the browser's permission. Until it is chosen here, the old shared setting stands. */
+export const remindOn = () => {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
+  const v = read(ON);
+  return v === null ? !!settings().remind : v === "1";
+};
 export const setRemind = (on: boolean) => write(ON, on ? "1" : "0");
 
 const bytes = (b64: string) => Uint8Array.from(atob(b64.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -50,7 +54,8 @@ export function pushFocus(next: { endsAt: number; title: string; body: string } 
   chain = chain.then(async () => {
     if (read(SUB) !== "1") return;
     const last = Number(read(FOCUS)) || 0;
-    if (last && last !== next?.endsAt) { await api("/api/push/focus", "POST", { cancel: last }); write(FOCUS, null); }
+    // A round that has already ended keeps its alert: other devices still need it.
+    if (last && last > Date.now() && last !== next?.endsAt) { await api("/api/push/focus", "POST", { cancel: last }); write(FOCUS, null); }
     if (next && next.endsAt !== last) { await api("/api/push/focus", "POST", next); write(FOCUS, String(next.endsAt)); }
   }).catch(() => {});
 }

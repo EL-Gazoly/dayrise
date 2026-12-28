@@ -36,7 +36,7 @@ Changing `APP_PASSCODE` or `SESSION_SECRET` (and redeploying) signs every device
 Needs sync (above). A device opts in with Settings, Notify me.
 
 1. Run `npx web-push generate-vapid-keys`.
-2. In Vercel, add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `CRON_SECRET` (any long random text), marked sensitive.
+2. In Vercel, add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `CRON_SECRET` (any long random text), marked sensitive, for Production only.
 3. Run `db/schema.sql` again in Neon's SQL Editor. It adds three tables and changes nothing else.
 4. Deploy again.
 

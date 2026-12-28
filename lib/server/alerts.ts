@@ -56,9 +56,12 @@ const queue = (msg: Msg, now: number) => {
   return enqueue(TOPIC, msg, { delaySeconds, retentionSeconds: delaySeconds + 3600 });
 };
 
+/** A preview may share the real database, and what it queued would be sent by preview code. */
+const preview = () => process.env.VERCEL_ENV === "preview";
+
 /** Queues what is coming in the next two days. Safe to run as often as you like. */
 export async function plan(db: Db, user: string, now = Date.now()) {
-  if (!publicKey()) return;
+  if (!publicKey() || preview()) return;
   const tz = await zone(db, user);
   if (!tz) return;
   await db.query("delete from alerts where user_id = $1 and at < $2", [user, now - 7 * DAY]);
@@ -77,7 +80,7 @@ export async function deliver(db: Db, msg: Msg, now = Date.now()) {
   if (now - msg.at > LATE) return;
   if (msg.kind === "focus") {
     const { rows } = await db.query<{ title: string; body: string }>("delete from focus_alerts where user_id = $1 and ends_at = $2 returning title, body", [msg.user, msg.at]);
-    if (rows[0]) await send(db, msg.user, { ...rows[0], tag: "focus" });
+    if (rows[0]) await send(db, msg.user, { ...rows[0], tag: `focus:${msg.at}` });
     return;
   }
   const tz = await zone(db, msg.user);
@@ -90,7 +93,7 @@ export async function deliver(db: Db, msg: Msg, now = Date.now()) {
 
 export async function focus(db: Db, user: string, input: FocusInput, now = Date.now()) {
   if ("cancel" in input) { await db.query("delete from focus_alerts where user_id = $1 and ends_at = $2", [user, input.cancel]); return; }
-  if (!publicKey() || !(await zone(db, user)) || input.endsAt <= now || input.endsAt > now + DAY) return;
+  if (!publicKey() || preview() || !(await zone(db, user)) || input.endsAt <= now || input.endsAt > now + DAY) return;
   await db.query("delete from focus_alerts where user_id = $1 and ends_at < $2", [user, now - DAY]);
   const added = await db.query("insert into focus_alerts (user_id, ends_at, title, body) values ($1, $2, $3, $4) on conflict do nothing returning ends_at", [user, input.endsAt, input.title, input.body]);
   if (!added.rows.length) return;

@@ -112,8 +112,11 @@ export function createTask(date: DateKey, o: NewTask): string {
   const id = occId(sid, date);
   if (taskById(id)) {
     if (top) setTask(id, { top: true });
-    if (remindAt) setTask(id, { remindAt });
     if (status !== "todo") setStatus(id, status);
+  }
+  if (remindAt) { // on this day, or the first day the repeat falls on
+    const first = [0, 1, 2, 3, 4, 5, 6].map((i) => occId(sid, add(date, i))).find((x) => taskById(x));
+    if (first) setTask(first, { remindAt });
   }
   return id;
 }
