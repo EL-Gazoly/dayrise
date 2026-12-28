@@ -92,7 +92,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #nav .end{margin-left:auto}
 #nav .alert::after{content:"";position:absolute;width:11px;height:11px;border-radius:50%;background:var(--warm);border:2px solid var(--panel);top:9px;left:34px}
 .wrap,#view{padding:var(--s3) var(--gut) var(--s6)}
-#fab{display:none}
+#fab,#tools{display:none}
 
 /* The day: an edge-to-edge sky, with the sun at the real hour and water that rises with the work. */
 #sky,.pagehead::before{background:
@@ -369,8 +369,11 @@ kbd{font:600 14px var(--body);background:var(--well);border:1px solid var(--line
   #nav a,#nav button{flex:1;flex-direction:column;gap:4px;height:58px;padding:0;font-size:var(--t1)}#nav .end{margin:0}
   #nav .alert::after{top:6px;left:calc(50% + 6px)}
   .desk{display:none!important}
+  #tools{display:flex;gap:var(--s1);position:absolute;z-index:10;top:calc(var(--s1) + env(safe-area-inset-top,0px));right:var(--gut)}
+  #tools .ib{position:relative;width:44px;height:44px;min-height:0;border-radius:22px;background:var(--glass3);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),var(--lift1)}
+  #tools .alert::after{content:"";position:absolute;top:8px;right:8px;width:11px;height:11px;border-radius:50%;background:var(--warm);border:2px solid var(--panel)}
   #main{margin-top:calc((var(--s2) + env(safe-area-inset-top,0px))*-1)}
-  #sky{--base:56px;--fade:48px}#sky .face{padding-inline:40px;padding-top:calc(var(--s4) + env(safe-area-inset-top,0px));padding-bottom:80px}
+  #sky{--base:56px;--fade:48px}#sky .face{padding-inline:40px;padding-top:calc(64px + env(safe-area-inset-top,0px));padding-bottom:80px}
   #sky .count b{flex-basis:100%}
   #sky .sun{width:72px;height:72px;bottom:calc(16px + sin(var(--sun)*180deg)*144px)}
   #sky .controls,#sky .doors{flex:1 1 auto}#sky .doors .btn{flex:1}
@@ -389,20 +392,13 @@ kbd{font:600 14px var(--body);background:var(--well);border:1px solid var(--line
 @media(max-width:520px){
   .matrix{grid-template-columns:minmax(0,1fr)}
 }
-/* Six tabs share the bar with the + button, so their names shrink, then give way to the icons. */
-@media(max-width:389px){
-  #nav a,#nav button{font-size:11px;gap:2px;letter-spacing:-.02em}
-}
-@media(max-width:345px){
-  #nav a,#nav button{font-size:0;line-height:0;gap:0}
-}
 @media(max-width:420px){
   .g2{grid-template-columns:minmax(0,1fr)}
   .hstrip{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-height:560px){
   #sky{--base:40px;--fade:32px}
-  #sky .face{padding-top:calc(48px + env(safe-area-inset-top,0px));padding-bottom:40px;gap:4px}
+  #sky .face{padding-top:calc(56px + env(safe-area-inset-top,0px));padding-bottom:40px;gap:4px}
   #sky .h1{font-size:var(--t5);line-height:32px}
   #sky .sun{width:72px;height:72px;bottom:calc(12px + sin(var(--sun)*180deg)*88px)}
   #sky .controls{margin-top:4px}
@@ -458,7 +454,7 @@ dialog.about::backdrop{background:#0a0e2a59}
 :is(.btn,.ib,.hab>button,.pick label,.chk,.month button):active{scale:.96}
 .none:only-child{display:block}button:disabled{opacity:.45;cursor:default}.hab button:disabled{opacity:.7}.sub input:not([type=checkbox]){flex:1}@media(max-width:699px){.top3 .extra{display:none}}
 .tray{grid-column:1/-1}.tray .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));min-height:48px}.pagehead+.wrap>.bar{margin-bottom:24px}
-@media(max-width:899px){.pagehead{padding-top:env(safe-area-inset-top,0px)}}
+@media(max-width:899px){.pagehead{padding-top:calc(var(--s4) + env(safe-area-inset-top,0px))}}
 .boot{display:grid;place-items:center;padding:24px;font-weight:600}
 .gate{width:min(400px,100%);background:var(--glass1);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),var(--lift1);background:var(--glass3);border-radius:32px;padding:var(--s4);display:grid;gap:16px}
 .gate h1{font-size:var(--t6)}.gate [role=alert]{color:var(--coral);min-height:24px}

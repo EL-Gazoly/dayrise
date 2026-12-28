@@ -86,9 +86,14 @@ function Shell() {
       <div id="app">
         <motion.nav layoutRoot id="nav" aria-label="Main">
           {NAV.map(([r, n, i]) => { const on = route === r || (r === "goals" && (route === "life-list" || route === "review")); return <a key={r} href={"#" + r} aria-current={on ? "page" : undefined} onClick={() => { if (r === "today" && route === "today" && date !== today()) goDate(today()); }}>{on && <Pill id="nav" />}<Icon n={i} />{n}</a>; })}
-          <button type="button" className="end" onClick={() => open({ type: "search" })}><Icon n="find" />Search</button>
-          <button type="button" className={trouble ? "alert" : ""} aria-label={trouble ? "Settings, sync needs attention" : undefined} onClick={() => open({ type: "settings" })}><Icon n="gear" />Settings</button>
+          <button type="button" className="end desk" onClick={() => open({ type: "search" })}><Icon n="find" />Search</button>
+          <button type="button" className={trouble ? "desk alert" : "desk"} aria-label={trouble ? "Settings, sync needs attention" : undefined} onClick={() => open({ type: "settings" })}><Icon n="gear" />Settings</button>
         </motion.nav>
+        {/* On a phone these two sit at the top, so the bottom bar keeps to the four places. */}
+        <div id="tools">
+          <button type="button" className="ib" aria-label="Search" onClick={() => open({ type: "search" })}><Icon n="find" /></button>
+          <button type="button" className={trouble ? "ib alert" : "ib"} aria-label={trouble ? "Settings, sync needs attention" : "Settings"} onClick={() => open({ type: "settings" })}><Icon n="gear" /></button>
+        </div>
         <main id="main" tabIndex={-1}><div ref={slide}><View /></div></main>
         <button id="fab" type="button" aria-label="New task" onClick={() => open({ type: "task", date: route === "today" ? date : today() })}><Icon n="plus" /></button>
         <FocusPill hidden={dialog?.type === "focus"} />
