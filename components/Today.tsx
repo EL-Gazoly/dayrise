@@ -11,6 +11,7 @@ import type { Habit, Task } from "@/lib/types";
 import { Check, Icon, IconButton, Pill, plural, SPRING, useSlide, useUI } from "./ui";
 import { dropping, HOUR } from "./useDrag";
 import { About } from "./About";
+import { getInstall } from "./usePWA";
 
 const PRI = ["", "Low", "Medium", "High"];
 export const AreaName = ({ id }: { id?: string }) => {
@@ -124,6 +125,8 @@ function Prompt({ date }: { date: string }) {
   if (week && !skip.review) return bar("review", "Ten minutes to look back on the week and pick a focus for the next one?", "Start weekly review", () => { setUI({ review: week }); go("review"); });
   if (now >= (fromHM(c.evening) ?? 1230) && !eve && !skip.eve) return bar("eve", "Two minutes to note what went well and clear your head for tomorrow?", "Reflect", () => open({ type: "reflect", date }));
   if (now < 720 && !plan && !skip.plan && m.tasksOn(date).length) return bar("plan", "Pick the three that matter most before the day picks for you.", "Plan the day", () => open({ type: "plan", date }));
+  const inst = getInstall();
+  if (inst.ios && inst.state !== "installed" && !skip.install) return bar("install", "Add Dayrise to your Home Screen for a full screen app that works offline.", "Show me how", () => open({ type: "settings" }));
   return null;
 }
 

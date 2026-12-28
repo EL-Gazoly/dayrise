@@ -11,6 +11,9 @@ import { Field, Modal, Pick, plural, Toggle, useStore, useSync } from "./ui";
 
 const set = (p: Partial<S>) => put("settings", "settings", p);
 function download(name: string, data: string, type: string) {
+  // An installed iPhone app handles a download badly; its share sheet can save the file properly.
+  const file = new File([data], name, { type });
+  if (getInstall().ios && type === "application/json" && navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return; }
   const url = URL.createObjectURL(new Blob([data], { type })), a = document.createElement("a");
   a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
@@ -45,19 +48,19 @@ export function SettingsDialog() {
   const minutes = (k: "work" | "short" | "long", label: string) => <Field label={label}><input type="number" min={1} max={180} defaultValue={c[k]} onBlur={(e) => { const n = Math.round(+e.target.value); if (n >= 1 && n <= 180) set({ [k]: n }); else e.target.value = String(c[k]); }} /></Field>;
   const remind = async (on: boolean) => {
     if (!on) { set({ remind: false }); return; }
-    if (!("Notification" in window)) return toast("This browser has no notifications. Use the calendar file instead.");
+    if (!("Notification" in window)) return toast(inst.ios && inst.state !== "installed" ? "On iPhone, add Dayrise to your Home Screen first, then turn this on." : "This browser has no notifications. Use the calendar file instead.");
     const p = await Notification.requestPermission();
     if (p === "granted") { set({ remind: true }); toast("Reminders are on"); } else toast("Notifications are blocked for this site. Allow them in the browser’s site settings.");
   };
   const restore = (mode: "merge" | "replace") => { try { const n = importJSON(pending!, mode); toast(mode === "merge" ? (n ? `Imported ${n} items` : "Already up to date") : "Backup restored"); } catch { toast("That file isn’t a Dayrise backup."); } setPending(null); };
   return (
     <Modal title="Settings" footer={<button type="button" className="btn go" onClick={close}>Close</button>}>
-      {inst.state !== "installed" && <section className="empty" style={{ padding: 16 }}><h3>Install Dayrise</h3>{inst.state === "ready" ? <><p>Its own window and icon. Works offline.</p><button type="button" className="btn go" onClick={install}>Install</button></> : <p>{inst.ios ? "In Safari, tap Share, then Add to Home Screen." : "Open the browser menu and choose Install app, or Add to Home screen."}</p>}</section>}
+      {inst.state !== "installed" && <section className="empty" style={{ padding: 16 }}><h3>Install Dayrise</h3>{inst.state === "ready" ? <><p>Its own window and icon. Works offline.</p><button type="button" className="btn go" onClick={install}>Install</button></> : <p>{inst.ios ? "In Safari, tap Share, then Add to Home Screen. The installed app keeps its own data, so export a backup here first and import it there, unless sync is on." : "Open the browser menu and choose Install app, or Add to Home screen."}</p>}</section>}
       <section className="group"><Pick name="theme" legend="Appearance" options={[["auto", "Match device"], ["light", "Light"], ["dark", "Dark"]]} value={c.theme} onChange={(theme) => set({ theme })} />
       <Toggle label="Show the Top 3 lane" checked={c.top3} onChange={(top3) => set({ top3 })} />
       <div className="g3"><Field label="Week starts"><select value={c.weekStart} onChange={(e) => set({ weekStart: +e.target.value })}>{[6, 0, 1].map((d) => <option key={d} value={d}>{dayName(d, "long")}</option>)}</select></Field><Field label="Day from"><select value={c.dayFrom} onChange={(e) => set({ dayFrom: +e.target.value, dayTo: Math.max(c.dayTo, +e.target.value + 1) })}>{hourOptions(0, 22)}</select></Field><Field label="Day to"><select value={c.dayTo} onChange={(e) => set({ dayTo: Math.max(+e.target.value, c.dayFrom + 1) })}>{hourOptions(1, 24)}</select></Field></div>
       </section><section className="group"><h3>Reminders</h3>
-      <Toggle label="Notify me" hint="While Dayrise is open or running in the background, including at the start of time blocks." checked={c.remind} onChange={remind} />
+      <Toggle label="Notify me" hint="While Dayrise is open, including at the start of time blocks. For alerts when it’s closed, use the calendar file." checked={c.remind} onChange={remind} />
       <div className="g2"><Field label="Morning plan"><input type="time" required value={c.morning} onChange={(e) => e.target.value && set({ morning: e.target.value })} /></Field><Field label="Evening reflection"><input type="time" required value={c.evening} onChange={(e) => e.target.value && set({ evening: e.target.value })} /></Field></div>
       <div><button type="button" className="btn" onClick={() => download("dayrise-reminders.ics", calendarFile(), "text/calendar")}>Get as calendar file</button><p className="hint" style={{ marginTop: 8 }}>Adds both to your calendar, so they ring even when the app is closed.</p></div>
       </section><section className="group"><h3>Focus timer</h3>

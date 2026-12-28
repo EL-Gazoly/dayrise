@@ -5,6 +5,7 @@ import { add, today } from "@/lib/dates";
 import { ensureFocus, restoreFocus } from "@/lib/focus";
 import { all, connect, load, settings } from "@/lib/store";
 import { openApp, watch } from "@/lib/sync";
+import { SKY } from "@/lib/theme";
 import { getUI, go, goDate, initDate, open, ROUTES, setUI, undoLast, type DialogState, type Route } from "@/lib/ui";
 import { AboutDialog } from "./About";
 import { CalendarDialog, FocusDialog, FocusPill, PlanDialog, ReflectDialog, SearchDialog } from "./DayDialogs";
@@ -74,7 +75,10 @@ function Shell() {
     read(); addEventListener("hashchange", read);
     return () => removeEventListener("hashchange", read);
   }, []);
-  useEffect(() => { const d = document.documentElement.dataset; if (theme === "auto") delete d.mode; else d.mode = theme; }, [theme]);
+  useEffect(() => { const d = document.documentElement.dataset; if (theme === "auto") delete d.mode; else d.mode = theme;
+    // The status bar follows a chosen theme too, not only the phone's.
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => { m.content = SKY[theme === "auto" ? (m.media.includes("dark") ? "dark" : "light") : theme]; });
+  }, [theme]);
   useEffect(() => { if (!since && !all("task").length && !all("series").length && getUI().dialog?.type !== "welcome") open({ type: "welcome" }); }, [since]);
   return (
     <MotionConfig reducedMotion="user">

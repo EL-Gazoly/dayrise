@@ -191,9 +191,11 @@ test("installable, and opens offline after one visit", async ({ page, context, r
   await context.setOffline(true); await page.reload();
   await expect(card(page, "Offline task")).toHaveCount(1);
   await quickAdd(page, "Added offline"); await page.reload(); await expect(card(page, "Added offline")).toHaveCount(1);
-  const fonts = await page.evaluate(() => {
+  const fonts = await page.evaluate(async () => {
     const css = getComputedStyle(document.documentElement);
     const name = (v: string) => css.getPropertyValue(v).split(",")[0].trim();
+    // Still offline: loading must succeed from the saved copy.
+    await Promise.all([document.fonts.load("700 20px " + name("--font-sans")), document.fonts.load("700 20px " + name("--font-display"))]);
     return { sans: document.fonts.check("700 20px " + name("--font-sans")), display: document.fonts.check("700 20px " + name("--font-display")) };
   });
   expect(fonts.sans).toBe(true);

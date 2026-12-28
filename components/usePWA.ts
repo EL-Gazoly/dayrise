@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { fromHM, nowMin, today } from "@/lib/dates";
 import { notify } from "@/lib/focus";
 import { dayOf, tasksOn } from "@/lib/model";
-import { settings } from "@/lib/store";
+import { settings, subscribe } from "@/lib/store";
 import { plural } from "./ui";
 
 interface InstallEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -18,10 +18,26 @@ export async function install() {
   if ((await event?.userChoice)?.outcome === "accepted") setInst({ state: "installed" });
 }
 
+/** The number on the Home Screen icon: today's unfinished tasks. It needs the same permission as reminders. */
+function badge() {
+  const n = settings().remind ? tasksOn(today()).filter((t) => t.status !== "done").length : 0;
+  void (n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch(() => {});
+}
+/** iOS draws the keyboard over the page; --kb is how much of the page it hides. */
+function watchKeyboard() {
+  const vv = window.visualViewport;
+  if (!vv) return () => {};
+  const root = document.documentElement;
+  const measure = () => root.style.setProperty("--kb", (vv.scale > 1.01 ? 0 : Math.max(0, Math.round(root.clientHeight - vv.height - vv.offsetTop))) + "px");
+  vv.addEventListener("resize", measure); vv.addEventListener("scroll", measure);
+  return () => { vv.removeEventListener("resize", measure); vv.removeEventListener("scroll", measure); };
+}
+
 const SEEN = "dayrise-reminded";
 /** Fires each reminder once a day, within ten minutes of its time. */
 function remind() {
   const c = settings();
+  badge();
   if (!c.remind) return;
   const T = today(), now = nowMin();
   let seen: string[] = [];
@@ -44,12 +60,15 @@ export function usePWA(ready: boolean) {
     const before = (e: Event) => { e.preventDefault(); event = e as InstallEvent; setInst({ state: "ready" }); }, done = () => setInst({ state: "installed" });
     addEventListener("beforeinstallprompt", before); addEventListener("appinstalled", done);
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js").catch(() => {});
-    return () => { removeEventListener("beforeinstallprompt", before); removeEventListener("appinstalled", done); };
+    // Safari only shows :active styles on a page that listens for touches.
+    const touch = () => {}, unwatch = watchKeyboard();
+    document.addEventListener("touchstart", touch, { passive: true });
+    return () => { removeEventListener("beforeinstallprompt", before); removeEventListener("appinstalled", done); document.removeEventListener("touchstart", touch); unwatch(); };
   }, []);
   useEffect(() => {
     if (!ready) return;
     remind();
-    const i = setInterval(remind, 20000);
-    return () => clearInterval(i);
+    const i = setInterval(remind, 20000), off = subscribe(badge);
+    return () => { clearInterval(i); off(); };
   }, [ready]);
 }

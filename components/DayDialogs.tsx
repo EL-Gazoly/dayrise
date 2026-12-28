@@ -107,6 +107,15 @@ export function FocusPill({ hidden }: { hidden: boolean }) {
 export function FocusDialog() {
   const f = useFocusClock(), T = today(), tasks = m.tasksOn(T).filter((t) => t.status !== "done" || t.id === f?.task);
   useEffect(focus.ensureFocus, []);
+  const ticking = !!f?.endsAt;
+  // A locked iPhone stops the app and its chime, so the screen stays awake while the running clock is in view.
+  useEffect(() => {
+    if (!ticking) return;
+    let lock: WakeLockSentinel | undefined, gone = false;
+    const hold = () => { if (!document.hidden) navigator.wakeLock?.request("screen").then((l) => { if (gone) void l.release(); else lock = l; }).catch(() => {}); };
+    hold(); document.addEventListener("visibilitychange", hold);
+    return () => { gone = true; document.removeEventListener("visibilitychange", hold); void lock?.release().catch(() => {}); };
+  }, [ticking]);
   if (!f) return null;
   const left = focus.remaining(f), task = m.taskById(f.task ?? ""), running = !!f.endsAt, untouched = left === f.minutes * 60000, today_ = f.task ? m.dayOf(T).focus?.[f.task] : 0;
   if (task && !tasks.some((t) => t.id === task.id)) tasks.unshift(task);

@@ -1,7 +1,7 @@
 /* Offline support. The page is fetched from the network first and falls back to the saved copy;
    hashed build files never change, so they are served from the cache. */
-const CACHE = "dayrise-v3";
-const EXTRAS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
+const CACHE = "dayrise-v4";
+const EXTRAS = ["/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 /* Saves the page together with every build file it references, so the first visit is enough to go offline. */
 async function savePage(cache, res) {

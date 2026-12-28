@@ -67,6 +67,7 @@ let audio: AudioContext | null = null;
 function unlock() { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no audio */ } }
 function chime() {
   if (!audio) return;
+  void audio.resume(); // iOS suspends audio while the app is in the background.
   [523, 659, 784].forEach((hz, i) => {
     const o = audio!.createOscillator(), g = audio!.createGain(), t = audio!.currentTime + i * 0.18;
     o.frequency.value = hz; o.connect(g).connect(audio!.destination);
